@@ -116,6 +116,9 @@ class PF_Store {
 			'style_refs'     => self::clean_ids( $kit['style_refs'] ),
 			'extra_blocks'   => array(),
 			'characters'     => array(),
+			'style_idea'     => self::clean_long_text( isset( $kit['style_idea'] ) ? $kit['style_idea'] : '' ),
+			'style_sketch'   => isset( $kit['style_sketch'] ) ? (int) $kit['style_sketch'] : 0,
+			'style_previews' => self::clean_ids( isset( $kit['style_previews'] ) ? $kit['style_previews'] : array() ),
 		);
 		foreach ( (array) $kit['extra_blocks'] as $b ) {
 			if ( ! is_array( $b ) || empty( $b['name'] ) ) {
@@ -133,7 +136,10 @@ class PF_Store {
 			$out['characters'][] = array(
 				'name'  => sanitize_text_field( $c['name'] ),
 				'block' => self::clean_long_text( isset( $c['block'] ) ? $c['block'] : '' ),
-				'refs'  => self::clean_ids( isset( $c['refs'] ) ? $c['refs'] : array() ),
+				'refs'     => self::clean_ids( isset( $c['refs'] ) ? $c['refs'] : array() ),
+				'idea'     => self::clean_long_text( isset( $c['idea'] ) ? $c['idea'] : '' ),
+				'sketch'   => isset( $c['sketch'] ) ? (int) $c['sketch'] : 0,
+				'previews' => self::clean_ids( isset( $c['previews'] ) ? $c['previews'] : array() ),
 			);
 		}
 		return $out;
@@ -151,6 +157,7 @@ class PF_Store {
 			'characters'      => array(),
 			'extras'          => array(),
 			'prompt_override' => '',
+			'sketch'          => 0,
 			'versions'        => array(),
 			'current'         => 0,
 			'review'          => null,
@@ -190,6 +197,7 @@ class PF_Store {
 			'characters'      => array_values( array_map( 'sanitize_text_field', (array) ( isset( $p['characters'] ) ? $p['characters'] : array() ) ) ),
 			'extras'          => array_values( array_map( 'sanitize_text_field', (array) ( isset( $p['extras'] ) ? $p['extras'] : array() ) ) ),
 			'prompt_override' => self::clean_long_text( isset( $p['prompt_override'] ) ? $p['prompt_override'] : '' ),
+			'sketch'          => isset( $p['sketch'] ) ? (int) $p['sketch'] : 0,
 			'versions'        => $versions,
 			'current'         => isset( $p['current'] ) ? (int) $p['current'] : 0,
 			'review'          => $review,
@@ -222,6 +230,10 @@ class PF_Store {
 			'continuity'   => 1,
 			'pages'        => array(),
 			'pdf_id'       => 0,
+			'prompt_mode'  => 'starter',
+			'starter'      => '',
+			'notes'        => '',
+			'plot'         => '',
 		) );
 		$pages = array();
 		foreach ( (array) $d['pages'] as $p ) {
@@ -240,6 +252,10 @@ class PF_Store {
 			'continuity'   => $d['continuity'] ? 1 : 0,
 			'pages'        => $pages,
 			'pdf_id'       => (int) $d['pdf_id'],
+			'prompt_mode'  => 'kit' === $d['prompt_mode'] ? 'kit' : 'starter',
+			'starter'      => self::clean_long_text( $d['starter'] ),
+			'notes'        => self::clean_long_text( $d['notes'] ),
+			'plot'         => self::clean_long_text( $d['plot'] ),
 		);
 	}
 
@@ -258,6 +274,7 @@ class PF_Store {
 				'series_id' => $sid,
 				'number'    => is_array( $data ) && isset( $data['number'] ) ? (int) $data['number'] : 0,
 				'pages'     => is_array( $data ) && isset( $data['pages'] ) ? count( (array) $data['pages'] ) : 0,
+				'starter'   => is_array( $data ) && ! empty( $data['starter'] ),
 			);
 		}
 		return $out;

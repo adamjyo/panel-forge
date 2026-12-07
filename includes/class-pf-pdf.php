@@ -17,7 +17,7 @@ class PF_PDF {
 	 * @param string $title          Document title.
 	 * @return int|WP_Error Attachment id of the PDF.
 	 */
-	public static function build( array $attachment_ids, $title ) {
+	public static function build( array $attachment_ids, $title, $parent = 0 ) {
 		$jpegs = array();
 		$temps = array();
 		foreach ( $attachment_ids as $id ) {
@@ -116,7 +116,7 @@ class PF_PDF {
 			'post_mime_type' => 'application/pdf',
 			'post_title'     => sanitize_text_field( $title ),
 			'post_status'    => 'inherit',
-		), $path );
+		), $path, (int) $parent );
 		if ( is_wp_error( $att_id ) ) {
 			return $att_id;
 		}

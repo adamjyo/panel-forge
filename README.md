@@ -1,6 +1,6 @@
 # Panel Forge
 
-AI comic book creator for WordPress, served as its own page at yoursite.com/forge: keep a series bible, let Claude write the issue and page prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and build the PDF. Ships with The Otternauts bible as a sample.
+AI comic book creator for WordPress, served as its own page at yoursite.com/forge: keep a series bible, let Claude write the issue and page prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and build the PDF. Ships with The Otternauts bible and Issue 1 (prompts and finished art) as a sample. Logins for collaborators are managed on the People screen.
 
 See [readme.txt](readme.txt) for setup and the full workflow.
 

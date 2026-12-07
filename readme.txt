@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.
@@ -19,23 +19,29 @@ Keys are stored in the WordPress database (wp_options, not autoloaded), used onl
 
 == The studio page ==
 
-Everything happens on one standalone page of your site, yoursite.com/forge (any capitalisation works, e.g. /Forge). It doesn't use your theme and isn't listed in menus or search engines. Visitors who aren't logged in are sent to the login screen; Authors and Editors can use the studio, and only Administrators see Settings. Images can be uploaded straight from the page or picked from the Media Library. The old wp-admin menu entry now just opens the page, and [panel_forge] in any post shows a link to it.
+Everything happens on one standalone page of your site, yoursite.com/forge (any capitalisation works, e.g. /Forge). It doesn't use your theme and isn't listed in menus or search engines. Visitors who aren't logged in see the Forge login screen. The header has a menu to jump to any issue or start a new one. Images can be uploaded straight from the page or picked from the Media Library. The old wp-admin menu entry now just opens the page, and [panel_forge] in any post shows a link to it.
+
+== People ==
+
+People (Managers and Owners) adds logins without sending any email, like the SongPress members tool. Enter a first and last name (the username becomes first.last, e.g. corey.page), pick a class, and either set a password yourself or leave it to them. You get an invitation text to copy and send any way you like: with a password, or with a set-password link that works once, for 7 days. Classes: Owner (everything, including Settings; site Administrators are always Owners), Manager (studio and people), Creator (studio). New logins are WordPress Subscribers, so they can't reach wp-admin.
 
 == Workflow ==
 
-Series screen (bible and characters)
-* Series bible: the full markdown bible. Claude reads all of it for every script, rewrite and review.
-* Prompt kit: the Style block, optional scene blocks (e.g. Spacewalk), Scene template, Avoid block, and one locked prompt block per character. These are pasted word for word into every image prompt, which is what keeps characters on model.
-* Reference art: add approved model sheets per character (the first image is the main reference) and one or two style references. "Draw model sheet" makes one with Nano Banana from the character's block; keep the good ones.
-* "Ask Claude to update the bible": describe a change ("add a squid smuggler villain with a prompt block"). Claude proposes an updated bible and kit; nothing changes until you click "Use this". Pasted a new bible? Ask "Extract the prompt kit from this bible".
+Bible screen (series)
+* Art style, and every character, ship and creature, has the same layout: a preview on the left with "Generate preview" (Nano Banana draws a model sheet, or a sample panel for the style), and on the right an Idea box, "Load sketch", "Make into prompt" (Claude writes the locked prompt block from your idea and sketch) and the Prompt box. "Use as reference" adds a good preview to the reference art sent with every page.
+* Prompt blocks are pasted word for word into every image prompt, which is what keeps characters on model.
+* "Ask Claude to update the bible" proposes changes to the whole bible and kit; nothing changes until you click "Use this".
 
 Issue screen
-1. Write a synopsis (keep any lines or scenes you want verbatim), choose page count, page shape (2:3 default), resolution and lettering mode, then "Write the issue with Claude". Claude writes a cover plus every page as panel-by-panel scripts with dialogue, and tags which kit characters and scene blocks each page uses.
-2. Read and edit any page. "Full image prompt and references" shows exactly what will be sent to Nano Banana.
-3. "Draw" (or "Draw pages without art" for all). Each page is sent with its characters' reference sheets, the style references and, optionally, the previous page for continuity.
-4. "Review with Claude" checks the art against the bible, the script and the reference sheets, reads every balloon for garbled text, and suggests a verdict. "Apply suggested fix" asks Nano Banana for a targeted edit of that image.
-5. Every drawing is kept as a version under the page; click a thumbnail to swap it back in. Tick "Approved for the book".
-6. "Build PDF" assembles the cover and pages in order (optionally approved pages only) into a PDF in the Media Library.
+1. Plotting: type your ideas, then "Write the full story with Claude". Claude writes the story and puts an idea for every page into that page's Idea box (pages with art keep theirs).
+2. How this issue is drawn: by default the Issue 1 method. Every page sends the session starter prompt (style, every character, lettering, never-list), then the page prompt. New issues copy the starter from the series' last issue.
+3. Each page has a heading, the art preview on the left with "Generate" and "Upload art", and on the right the Idea box, "Load sketch", "Make into prompt" and the Prompt box. A sketch guides Claude and is sent to Nano Banana as the layout. "Make all prompts with Claude" does every page at once.
+4. "Full prompt sent to Nano Banana" shows exactly what was sent for the art shown, or what Generate will send now.
+5. "Review with Claude" checks the art against the bible, the prompt and the reference art, and reads every balloon. "Apply suggested fix" asks Nano Banana for a targeted edit.
+6. Every drawing or upload is kept as a version; click a thumbnail to swap it back. All art is saved in the Media Library, attached to its issue. "Add art from files" matches files named cover, page-01, page-02… to pages.
+7. "Build PDF" assembles the pages in order into a PDF in the Media Library.
+
+The Otternauts sample adds the bible and Issue 1, The Fish Head Nebula: the session starter, the cover and pages 0 to 22 with their prompts, the finished art from the Gemini app, and the notes on how it was made. For an Otternauts series you already have, use "Add Issue 1" on the Studio home.
 
 Lettering modes
 * Drawn into the art: Nano Banana letters the dialogue. Fast, but image models sometimes misspell; review catches it.

@@ -168,10 +168,29 @@
 
 	/* ---------------- loading ---------------- */
 
+	function loadLists() {
+		return Promise.all( [ call( '/series' ), call( '/issues' ) ] ).then( function ( res ) {
+			state.series = res[ 0 ];
+			state.issues = res[ 1 ];
+		} );
+	}
+
 	function load() {
 		var r = route();
 		state.proposal = null;
 		state.openPrompt = {};
+		if ( r.view !== 'new-issue' ) {
+			state.newIssue = null;
+		}
+		loadLists().then( render ).catch( function () {} );
+		if ( r.view === 'people' ) {
+			return call( '/users' ).then( function ( res ) {
+				state.people = res;
+				render();
+			} ).catch( function ( e ) {
+				notice( errMsg( e ), 'error' );
+			} );
+		}
 		if ( r.view === 'settings' ) {
 			return call( '/settings' ).then( function ( s ) {
 				state.settings = s;
@@ -199,11 +218,7 @@
 				notice( errMsg( e ), 'error' );
 			} );
 		}
-		return Promise.all( [ call( '/series' ), call( '/issues' ) ] ).then( function ( res ) {
-			state.series = res[ 0 ];
-			state.issues = res[ 1 ];
-			render();
-		} ).catch( function ( e ) {
+		return loadLists().then( render ).catch( function ( e ) {
 			notice( errMsg( e ), 'error' );
 		} );
 	}
@@ -212,8 +227,9 @@
 
 	function render() {
 		var r = route();
-		var html = '<header class="pf-top"><a class="pf-brand" href="#/" data-action="go-home">Panel Forge</a><nav>' +
-			'<a href="#/" data-action="go-home"' + ( r.view !== 'settings' ? ' class="is-current"' : '' ) + '>Studio</a>' +
+		var html = '<header class="pf-top"><a class="pf-brand" href="#/" data-action="go-home">Panel Forge</a>' + issueMenu() + '<nav>' +
+			'<a href="#/" data-action="go-home"' + ( r.view !== 'settings' && r.view !== 'people' ? ' class="is-current"' : '' ) + '>Studio</a>' +
+			( PF.canMembers ? '<a href="#/people"' + ( r.view === 'people' ? ' class="is-current"' : '' ) + '>People</a>' : '' ) +
 			( PF.canManage ? '<a href="#/settings"' + ( r.view === 'settings' ? ' class="is-current"' : '' ) + '>Settings</a>' : '' ) +
 			'<a href="' + esc( PF.siteUrl ) + '">' + esc( PF.siteName || 'Site' ) + '</a>' +
 			'<a href="' + esc( PF.logoutUrl ) + '">Log out</a></nav></header><main class="pf-main">';
@@ -227,12 +243,16 @@
 		if ( running.length ) {
 			html += '<div class="pf-running"><span class="spinner is-active"></span> Working: ' + esc( running.join( ' · ' ) ) + '. Drawing a page can take a minute or two.</div>';
 		}
-		if ( r.view === 'settings' ) {
+		if ( r.view === 'people' ) {
+			html += PF.canMembers ? renderPeople() : '<p>Only Managers can see people.</p>';
+		} else if ( r.view === 'settings' ) {
 			html += PF.canManage ? renderSettings() : '<p>Only site administrators can change settings.</p>';
 		} else if ( r.view === 'series' && state.current ) {
 			html += renderSeries();
 		} else if ( r.view === 'issue' && state.issue && state.current ) {
 			html += renderIssue();
+		} else if ( r.view === 'new-issue' ) {
+			html += renderNewIssue();
 		} else {
 			html += renderHome();
 		}
@@ -260,7 +280,7 @@
 
 	function renderHome() {
 		var h = '<h1 class="wp-heading-inline">Panel Forge</h1> ' + btn( 'new-series', 'New series', '', 'page-title-action' ) +
-			btn( 'sample-series', 'Add The Otternauts (sample bible)', '', 'page-title-action' ) +
+			btn( 'sample-series', 'Add The Otternauts (bible and Issue 1)', '', 'page-title-action' ) +
 			'<p class="pf-intro">Keep each series bible here, let Claude write the issue and the page prompts, draw pages with Nano Banana using your reference art, review and redraw, then build the PDF.' +
 			( PF.canManage ? ' First time? Add your Anthropic and Gemini API keys in <a href="#/settings">Settings</a>.' : '' ) + '</p>';
 		if ( ! state.series.length ) {
@@ -272,7 +292,10 @@
 			} );
 			h += '<div class="pf-card"><h2>' + esc( s.title ) + '</h2><p>' +
 				btn( 'open-series', 'Bible and characters', 'data-id="' + s.id + '"', 'button-primary' ) + ' ' +
-				btn( 'new-issue', 'New issue', 'data-id="' + s.id + '" data-next="' + ( issues.length + 1 ) + '"' ) + '</p>';
+				btn( 'new-issue', 'New issue', 'data-id="' + s.id + '" data-next="' + ( issues.length + 1 ) + '"' ) +
+				( /otternauts/i.test( s.title ) && ! issues.some( function ( i ) {
+					return i.number === 1;
+				} ) ? ' ' + btn( 'sample-issue', 'Add Issue 1: The Fish Head Nebula', 'data-id="' + s.id + '"' ) : '' ) + '</p>';
 			if ( issues.length ) {
 				h += '<ul class="pf-issues">';
 				issues.forEach( function ( i ) {
@@ -283,6 +306,84 @@
 			h += '</div>';
 		} );
 		return h;
+	}
+
+	/* ----- people (modelled on the SongPress members tool) ----- */
+
+	function renderPeople() {
+		var pd = state.people;
+		if ( ! pd ) {
+			return '<p>Loading…</p>';
+		}
+		var f = state.newPerson || ( state.newPerson = { first: '', last: '', cls: 'creator', mode: 'link', password: '' } );
+		var login = ( f.first.trim() + ( f.last.trim() ? '.' + f.last.trim() : '' ) ).toLowerCase().replace( /\s+/g, '' ).replace( /[^a-z0-9._@-]/g, '' );
+		var h = '<h1>People</h1>';
+		( state.invites || [] ).forEach( function ( inv, n ) {
+			h += '<div class="pf-invite"><strong>' + esc( inv.name ) + '</strong>' + ( inv.note ? ' <span class="pf-muted">' + esc( inv.note ) + '</span>' : '' ) +
+				'<textarea readonly rows="5" class="large-text code" data-invite="' + n + '">' + esc( inv.text ) + '</textarea><p>' +
+				btn( 'copy-invite', 'Copy invitation', 'data-n="' + n + '"', 'button-primary' ) + ' ' + btn( 'dismiss-invite', 'Done', 'data-n="' + n + '"' ) +
+				' <span class="pf-muted">Send it however you like (text, email, chat). ' + ( /Password: /.test( inv.text ) ? 'The password is shown only now; you can set a new one any time below.' : 'The link works once and runs out after 7 days.' ) + '</span></p></div>';
+		} );
+		h += '<p class="description">Panel Forge has its own classes, separate from WordPress roles. Nobody is emailed: you set a password or make a link, then send them the invitation yourself.</p><ul class="pf-classes">';
+		pd.classes.forEach( function ( c ) {
+			h += '<li><strong>' + esc( c.label ) + '</strong> ' + esc( c.about ) + '</li>';
+		} );
+		h += '</ul>';
+
+		// Add.
+		h += '<div class="pf-card"><h2>Add a person</h2><div class="pf-row pf-opts">' +
+			'<label>First name <input data-bind="np.first" value="' + esc( f.first ) + '" autocomplete="off"></label>' +
+			'<label>Last name <input data-bind="np.last" value="' + esc( f.last ) + '" autocomplete="off"></label>' +
+			'<label>Class <select data-bind="np.cls">' + pd.classes.filter( function ( c ) {
+				return c.assignable;
+			} ).map( function ( c ) {
+				return '<option value="' + c.key + '"' + ( c.key === f.cls ? ' selected' : '' ) + '>' + esc( c.label ) + '</option>';
+			} ).join( '' ) + '</select></label></div>' +
+			'<p class="description">Username: <strong>' + esc( login || 'firstname.lastname' ) + '</strong>. If that login already exists on this site (from SongPress, for example), it simply gets Forge access.</p>' +
+			'<p><label><input type="radio" name="np-mode" data-bind="np.mode" value="link"' + ( f.mode === 'link' ? ' checked' : '' ) + '> Let them choose their own password (copy a link to send)</label><br>' +
+			'<label><input type="radio" name="np-mode" data-bind="np.mode" value="password"' + ( f.mode === 'password' ? ' checked' : '' ) + '> Set a password now</label> ' +
+			( f.mode === 'password' ? '<input data-bind="np.password" value="' + esc( f.password ) + '" placeholder="blank makes one; at least 8 characters" autocomplete="off" class="regular-text">' : '' ) + '</p>' +
+			'<p>' + btn( 'create-person', 'Create login', anyBusy() ? 'disabled' : '', 'button-primary' ) + '</p></div>';
+
+		// List.
+		h += '<div class="pf-card"><h2>Everyone with access</h2><table class="pf-people"><thead><tr><th>Name</th><th>Username</th><th>Class</th><th>Last here</th><th></th></tr></thead><tbody>';
+		pd.users.forEach( function ( u ) {
+			var setting = state.pwFor === u.id;
+			h += '<tr><td>' + esc( u.name ) + ( u.me ? ' <span class="pf-muted">(you)</span>' : '' ) + '</td><td><code>' + esc( u.login ) + '</code></td><td>';
+			if ( u.wp_admin ) {
+				h += 'Owner <span class="pf-muted">(WordPress admin)</span>';
+			} else {
+				h += '<select data-person-class="' + u.id + '">' + pd.classes.filter( function ( c ) {
+					return c.assignable;
+				} ).map( function ( c ) {
+					return '<option value="' + c.key + '"' + ( c.key === u.class ? ' selected' : '' ) + '>' + esc( c.label ) + '</option>';
+				} ).join( '' ) + '</select>';
+			}
+			h += '</td><td class="pf-muted">' + esc( u.last ? u.last.slice( 0, 16 ) : 'never' ) + '</td><td class="pf-people-actions">';
+			if ( setting ) {
+				h += '<input data-bind="pw.value" value="' + esc( state.pwValue || '' ) + '" placeholder="blank makes one" autocomplete="off"> ' +
+					btn( 'save-password', 'Save', 'data-id="' + u.id + '"', 'button-primary button-small' ) + ' ' + btn( 'cancel-password', 'Cancel', '', 'button-small' );
+			} else if ( ! u.wp_admin || PF.canManage ) {
+				h += btn( 'set-password', 'Set password', 'data-id="' + u.id + '"', 'button-small' ) + ' ' +
+					btn( 'make-link', 'Copy a set-password link', 'data-id="' + u.id + '"', 'button-small' ) +
+					( u.wp_admin || u.me ? '' : ' ' + btn( 'remove-person', 'Remove access', 'data-id="' + u.id + '"', 'button-small button-link-delete' ) );
+			}
+			h += '</td></tr>';
+		} );
+		h += '</tbody></table></div>';
+		return h;
+	}
+
+	function addInvite( name, text, note ) {
+		state.invites = state.invites || [];
+		state.invites.unshift( { name: name, text: text, note: note || '' } );
+		window.scrollTo( 0, 0 );
+	}
+
+	function reloadPeople() {
+		return call( '/users' ).then( function ( res ) {
+			state.people = res;
+		} );
 	}
 
 	/* ----- settings ----- */
@@ -341,37 +442,80 @@
 		}
 		h += '</div>';
 
-		// Prompt kit.
-		h += '<div class="pf-card"><h2>Prompt kit</h2><p class="description">These blocks are pasted word for word into every image prompt. Changing a few words here is the main reason characters drift, so edit with care.</p>' +
-			'<h3>Style block</h3><textarea rows="6" class="large-text" data-bind="kit.style_block">' + esc( kit.style_block ) + '</textarea>' +
-			'<h3>Style reference art</h3><p class="description">One or two approved finished pages or style references, sent with every page.</p>' +
-			refStrip( kit.style_refs, s.media, 'style' ) +
-			'<h3>Optional scene blocks</h3>';
+		// Style entry.
+		h += '<div class="pf-card"><h2>Art style</h2><p class="description">The Style block is pasted word for word into every prompt (and into new issues\' session starter). Type an idea or load a sketch, make it into the prompt, then generate previews. Use a good preview as style reference art for the series.</p>' +
+			entry( 'style', 0, {
+				idea: kit.style_idea, sketch: kit.style_sketch, block: kit.style_block, previews: kit.style_previews, refs: kit.style_refs,
+				blockBind: 'kit.style_block', ideaBind: 'style.idea', genLabel: 'Generate style preview',
+			}, s.media ) +
+			'<h3>Optional scene blocks</h3><p class="description">Added to a page\'s prompt when you tick them on that page (for example spacewalk gear).</p>';
 		kit.extra_blocks.forEach( function ( b, i ) {
 			h += '<div class="pf-row"><input data-bind="extra.' + i + '.name" value="' + esc( b.name ) + '"> ' + btn( 'remove-extra', 'Remove', 'data-i="' + i + '"', 'button-link-delete' ) +
 				'<textarea rows="2" class="large-text" data-bind="extra.' + i + '.text">' + esc( b.text ) + '</textarea></div>';
 		} );
 		h += '<p>' + btn( 'add-extra', 'Add scene block' ) + '</p>' +
-			'<h3>Scene line template</h3><textarea rows="2" class="large-text" data-bind="kit.scene_template">' + esc( kit.scene_template ) + '</textarea>' +
-			'<h3>Avoid block</h3><textarea rows="3" class="large-text" data-bind="kit.avoid_block">' + esc( kit.avoid_block ) + '</textarea></div>';
+			'<details><summary>Scene line template and Avoid block</summary><h3>Scene line template</h3><textarea rows="2" class="large-text" data-bind="kit.scene_template">' + esc( kit.scene_template ) + '</textarea>' +
+			'<h3>Avoid block</h3><textarea rows="3" class="large-text" data-bind="kit.avoid_block">' + esc( kit.avoid_block ) + '</textarea></details></div>';
 
-		// Characters.
-		h += '<div class="pf-card"><h2>Characters</h2><p class="description">Each character has a locked prompt block and approved reference art. The first image is the main reference sent with every page they appear on. "Draw model sheet" makes one with Nano Banana from the block.</p>';
+		// Characters, ships, villains.
+		h += '<div class="pf-card"><h2>Characters, ships and creatures</h2><p class="description">Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
 		kit.characters.forEach( function ( c, i ) {
-			var key = 'sheet-' + i;
-			h += '<div class="pf-char"><div class="pf-row"><input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '"> ' +
-				btn( 'model-sheet', state.busy[ key ] ? 'Drawing…' : 'Draw model sheet', 'data-i="' + i + '"' + ( state.busy[ key ] || state.dirty ? ' disabled title="Save first"' : '' ) ) + ' ' +
-				btn( 'remove-char', 'Remove', 'data-i="' + i + '"', 'button-link-delete' ) + '</div>' +
-				'<textarea rows="3" class="large-text" data-bind="char.' + i + '.block">' + esc( c.block ) + '</textarea>' +
-				refStrip( c.refs, s.media, 'char', i ) + '</div>';
+			h += '<div class="pf-entry"><div class="pf-page-head"><h2><input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '"></h2><span class="pf-spacer"></span>' +
+				btn( 'remove-char', 'Remove', 'data-i="' + i + '"', 'button-small button-link-delete' ) + '</div>' +
+				entry( 'char', i, {
+					idea: c.idea, sketch: c.sketch, block: c.block, previews: c.previews, refs: c.refs,
+					blockBind: 'char.' + i + '.block', ideaBind: 'char.' + i + '.idea', genLabel: 'Generate preview',
+				}, s.media ) + '</div>';
 		} );
-		h += '<p>' + btn( 'add-char', 'Add character' ) + '</p></div>';
+		h += '<p>' + btn( 'add-char', 'Add character, ship or creature' ) + '</p></div>';
 
 		// Bible.
 		h += '<div class="pf-card"><h2>Series bible</h2><p class="description">Markdown. Claude reads all of it for every script, rewrite and review.</p>' +
 			'<textarea rows="30" class="large-text code" data-bind="series.bible">' + esc( s.bible ) + '</textarea></div>' +
 			'<p>' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled', 'button-primary' ) + ' ' +
 			btn( 'delete-series', 'Delete series', '', 'button-link-delete' ) + '</p>';
+		return h;
+	}
+
+	/** One bible entry: preview + Generate on the left; idea, sketch, Make into prompt and prompt on the right. */
+	function entry( target, i, e, media ) {
+		var key = 'entry-' + target + i;
+		var busy = state.busy[ key ];
+		var latest = e.previews.length ? e.previews[ e.previews.length - 1 ] : ( e.refs[ 0 ] || 0 );
+		var shown = state.entryShow && state.entryShow[ key ] ? state.entryShow[ key ] : latest;
+		var d = 'data-target="' + target + '" data-i="' + i + '"';
+		var h = '<div class="pf-page-grid"><div class="pf-page-art">';
+		if ( shown ) {
+			h += '<a href="' + esc( full( media, shown ) ) + '" target="_blank" rel="noopener"><img src="' + esc( full( media, shown ) ) + '" alt="Preview"></a>';
+		} else {
+			h += '<div class="pf-empty pf-empty-wide">' + ( busy ? '<span class="spinner is-active"></span> ' + esc( busy ) : 'No preview yet' ) + '</div>';
+		}
+		h += '<div class="pf-art-actions">' + btn( 'entry-preview', busy ? 'Working…' : e.genLabel, d + ( busy || ! ( e.block || '' ).trim() ? ' disabled' : '' ), 'button-primary' );
+		if ( shown && e.refs.indexOf( shown ) < 0 ) {
+			h += ' ' + btn( 'entry-use', 'Use as reference', d + ' data-id="' + shown + '"', 'button-small' );
+		} else if ( shown ) {
+			h += ' <span class="pf-badge">Reference</span>';
+		}
+		h += '</div>';
+		if ( e.previews.length ) {
+			h += '<div class="pf-versions">';
+			e.previews.forEach( function ( id, n ) {
+				h += '<button type="button" class="pf-ver' + ( id === shown ? ' is-current' : '' ) + '" data-action="entry-show" data-key="' + key + '" data-id="' + id + '" title="Preview ' + ( n + 1 ) + ( e.refs.indexOf( id ) >= 0 ? ' (reference)' : '' ) + '"><img src="' + esc( thumb( media, id ) ) + '" alt=""></button>';
+			} );
+			h += '</div>';
+		}
+		h += '<h3>Reference art</h3>' + refStrip( e.refs, media, target, target === 'char' ? i : null );
+		h += '</div><div class="pf-page-body">' +
+			'<label class="pf-box-label">Idea</label><textarea rows="3" class="large-text" data-bind="' + e.ideaBind + '" placeholder="Describe it in your own words: shape, colors, clothes, what makes it recognizable.">' + esc( e.idea ) + '</textarea>' +
+			'<div class="pf-sketch-row">';
+		if ( e.sketch ) {
+			h += '<a href="' + esc( full( media, e.sketch ) ) + '" target="_blank" rel="noopener" class="pf-sketch"><img src="' + esc( thumb( media, e.sketch ) ) + '" alt="Sketch"></a>' +
+				btn( 'entry-unsketch', 'Remove sketch', d, 'button-link-delete' ) + ' ';
+		}
+		h += fileBtn( e.sketch ? 'Replace sketch' : 'Load sketch', 'data-file="entry-sketch" ' + d, 'button-small' ) + ' ' +
+			btn( 'entry-prompt', 'Make into prompt', d + ( busy ? ' disabled' : '' ) ) + '</div>' +
+			'<label class="pf-box-label">Prompt</label><textarea rows="' + ( target === 'style' ? 7 : 4 ) + '" class="large-text code" data-bind="' + e.blockBind + '">' + esc( e.block ) + '</textarea>' +
+			'</div></div>';
 		return h;
 	}
 
@@ -402,45 +546,124 @@
 
 	/* ----- issue ----- */
 
+	function fileBtn( label, attrs, cls ) {
+		return '<label class="button pf-upload ' + ( cls || '' ) + '">' + label + '<input type="file" accept="image/*" ' + attrs + '></label>';
+	}
+
+	function opt( list, val, labels ) {
+		return list.map( function ( o, n ) {
+			return '<option value="' + esc( o ) + '"' + ( String( o ) === String( val ) ? ' selected' : '' ) + '>' + esc( labels ? labels[ n ] : o ) + '</option>';
+		} ).join( '' );
+	}
+
+	function issueMenu() {
+		var r = route();
+		var cur = r.view === 'issue' ? r.id : ( r.view === 'new-issue' ? 'new' : '' );
+		var h = '<select class="pf-issue-menu" data-issue-menu="1" aria-label="Select issue"><option value="">Select issue…</option>';
+		state.series.forEach( function ( s ) {
+			var list = state.issues.filter( function ( i ) {
+				return i.series_id === s.id;
+			} );
+			if ( ! list.length ) {
+				return;
+			}
+			h += '<optgroup label="' + esc( s.title ) + '">';
+			list.forEach( function ( i ) {
+				h += '<option value="' + i.id + '"' + ( i.id === cur ? ' selected' : '' ) + '>#' + esc( i.number ) + ' ' + esc( i.title ) + '</option>';
+			} );
+			h += '</optgroup>';
+		} );
+		h += '<option value="new"' + ( cur === 'new' ? ' selected' : '' ) + '>+ New issue…</option></select>';
+		return h;
+	}
+
+	function renderNewIssue() {
+		var f = state.newIssue;
+		if ( ! f ) {
+			var sid = state.series.length ? state.series[ 0 ].id : 0;
+			var pre = parseInt( ( location.hash.split( '/' )[ 2 ] || '' ), 10 );
+			if ( pre ) {
+				sid = pre;
+			}
+			f = state.newIssue = { series_id: sid, title: '', plot: '', pages: 22, story: true };
+		}
+		var nums = state.issues.filter( function ( i ) {
+			return i.series_id === +f.series_id;
+		} ).map( function ( i ) {
+			return i.number;
+		} );
+		f.number = f.number || ( nums.length ? Math.max.apply( null, nums ) + 1 : 1 );
+		if ( ! state.series.length ) {
+			return '<h1>New issue</h1><p>Start a series first: ' + btn( 'new-series', 'New series' ) + ' ' + btn( 'sample-series', 'Add The Otternauts (bible and Issue 1)' ) + '</p>';
+		}
+		return '<h1>New issue</h1><div class="pf-card">' +
+			'<div class="pf-row pf-opts"><label>Series <select data-bind="ni.series_id">' + opt( state.series.map( function ( s ) {
+				return s.id;
+			} ), f.series_id, state.series.map( function ( s ) {
+				return s.title;
+			} ) ) + '</select></label>' +
+			'<label>Number <input type="number" class="pf-num-sm" data-bind="ni.number" value="' + esc( f.number ) + '"></label>' +
+			'<label>Pages <input type="number" min="1" max="48" class="pf-num-sm" data-bind="ni.pages" value="' + esc( f.pages ) + '"></label></div>' +
+			'<p><input class="large-text" data-bind="ni.title" placeholder="Working title (Claude can suggest one)" value="' + esc( f.title ) + '"></p>' +
+			'<h3>Plotting</h3><p class="description">Type your ideas for the issue: the scenes, jokes, lines and the lesson you want. Claude turns them into a full story and an idea for every page.</p>' +
+			'<textarea rows="8" class="large-text" data-bind="ni.plot" placeholder="The crew finds a planet made of cheese…">' + esc( f.plot ) + '</textarea>' +
+			'<p><label><input type="checkbox" data-bind="ni.story"' + ( f.story ? ' checked' : '' ) + '> Write the full story with Claude right away</label></p>' +
+			'<p class="description">The new issue is built the same way as the series\' last issue: its session starter prompt goes with every page, followed by the page prompt.</p>' +
+			'<p>' + btn( 'create-issue', 'Create issue', anyBusy() ? 'disabled' : '', 'button-primary' ) + '</p></div>';
+	}
+
 	function renderIssue() {
 		var is = state.issue;
 		var kit = state.current.kit;
 		var drawn = is.pages.filter( function ( p ) {
 			return p.current;
 		} ).length;
-		function opt( list, val, labels ) {
-			return list.map( function ( o, n ) {
-				return '<option value="' + esc( o ) + '"' + ( o === val ? ' selected' : '' ) + '>' + esc( labels ? labels[ n ] : o ) + '</option>';
-			} ).join( '' );
-		}
-		var h = '<p><a href="#/" data-action="go-home">← All series</a> · <a href="#/series/' + state.current.id + '">' + esc( state.current.title ) + ' bible</a></p>' +
+		var h = '<p><a href="#/series/' + state.current.id + '">' + esc( state.current.title ) + ' bible and characters</a></p>' +
 			'<h1>#<input class="pf-num" type="number" data-bind="issue.number" value="' + esc( is.number ) + '"> <input class="pf-title" data-bind="issue.title" value="' + esc( is.title ) + '"></h1>';
 
-		h += '<div class="pf-card"><h2>Story</h2>' +
-			'<p class="description">Your synopsis, scenes and lines you want kept. Claude writes the cover and every page from this and the bible.</p>' +
-			'<textarea rows="6" class="large-text" data-bind="issue.synopsis">' + esc( is.synopsis ) + '</textarea>' +
-			( is.lesson ? '<p><strong>Lesson:</strong> ' + esc( is.lesson ) + '</p>' : '' ) +
+		// 1. Plotting -> full story.
+		h += '<div class="pf-card"><h2>Plotting</h2>' +
+			'<p class="description">Type ideas for this issue. Claude writes the full story from them, then puts an idea for every page in the page idea boxes below (pages that already have art keep theirs).</p>' +
+			'<textarea rows="6" class="large-text" data-bind="issue.plot" placeholder="Ideas, scenes, lines you want, the lesson…">' + esc( is.plot ) + '</textarea>' +
+			'<div class="pf-row pf-opts"><label>Story pages <input type="number" min="1" max="48" class="pf-num-sm" data-bind="plan.count" value="' + esc( state.planCount || Math.max( 1, is.pages.filter( function ( p ) {
+				return p.kind === 'page';
+			} ).length ) || 22 ) + '"></label> ' +
+			btn( 'story', is.synopsis ? 'Rewrite the full story with Claude' : 'Write the full story with Claude', anyBusy() ? 'disabled' : '', 'button-primary' ) + '</div>' +
+			'<h3>Full story</h3><textarea rows="' + ( is.synopsis ? 10 : 3 ) + '" class="large-text" data-bind="issue.synopsis" placeholder="The story, beginning to end. Write it yourself or let Claude write it from the plotting notes.">' + esc( is.synopsis ) + '</textarea>' +
+			'<p><label>Lesson <input class="regular-text" data-bind="issue.lesson" value="' + esc( is.lesson ) + '"></label></p></div>';
+
+		// 2. How prompts are built.
+		h += '<div class="pf-card"><details' + ( state.openStarter ? ' open' : '' ) + '><summary data-action="toggle-starter"><strong>How this issue is drawn</strong> <span class="pf-muted">' +
+			( is.prompt_mode === 'starter' ? 'session starter prompt + page prompt' : 'prompt kit blocks + page prompt' ) + ', ' + esc( is.aspect_ratio ) + ', ' + esc( is.image_size ) + '</span></summary>' +
+			( is.notes ? '<div class="pf-notes">' + esc( is.notes ).replace( /\n/g, '<br>' ) + '</div>' : '' ) +
 			'<div class="pf-row pf-opts">' +
-			'<label>Pages <input type="number" min="1" max="48" data-bind="plan.count" value="' + esc( state.planCount || 22 ) + '"></label>' +
+			'<label>Prompts <select data-bind="issue.prompt_mode">' + opt( [ 'starter', 'kit' ], is.prompt_mode, [ 'Session starter + page prompt (Issue 1 method)', 'Prompt kit blocks + page prompt' ] ) + '</select></label>' +
 			'<label>Page shape <select data-bind="issue.aspect_ratio">' + opt( PF.aspectRatios, is.aspect_ratio ) + '</select></label>' +
 			'<label>Resolution <select data-bind="issue.image_size">' + opt( [ '1K', '2K', '4K' ], is.image_size ) + '</select></label>' +
-			'<label>Lettering <select data-bind="issue.lettering">' + opt( [ 'in_image', 'blank_balloons', 'none' ], is.lettering, [ 'Drawn into the art', 'Empty balloons', 'No balloons' ] ) + '</select></label>' +
-			'<label><input type="checkbox" data-bind="issue.continuity" ' + ( is.continuity ? 'checked' : '' ) + '> Send previous page as a reference</label>' +
-			'</div>' +
-			'<input class="large-text" data-bind="plan.notes" placeholder="Optional notes for this draft (e.g. more Pengui action, end on a cliffhanger)" value="' + esc( state.planNotes || '' ) + '">' +
-			'<p>' + btn( 'plan', is.pages.length ? 'Rewrite the whole issue with Claude' : 'Write the issue with Claude', anyBusy() ? 'disabled' : '', 'button-primary' ) +
-			( is.pages.length ? ' <span class="pf-muted">Pages without art are replaced; drawn pages are kept at the end.</span>' : '' ) + '</p></div>';
+			'<label>Lettering <select data-bind="issue.lettering">' + opt( [ 'in_image', 'blank_balloons', 'none' ], is.lettering, [ 'Drawn into the art (option A)', 'Empty balloons (option B)', 'No balloons' ] ) + '</select></label>' +
+			'<label><input type="checkbox" data-bind="issue.continuity" ' + ( is.continuity ? 'checked' : '' ) + '> Send previous page as a reference</label></div>';
+		if ( is.prompt_mode === 'starter' ) {
+			h += '<h3>Session starter prompt</h3><p class="description">Sent to Nano Banana before every page prompt, like pasting it at the start of a Gemini chat. The lettering option you did not pick and the "Reply Ready" line are left out automatically.</p>' +
+				'<textarea rows="12" class="large-text code" data-bind="issue.starter">' + esc( is.starter ) + '</textarea>' +
+				'<p>' + btn( 'starter-default', 'Rebuild from the bible\'s prompt kit' ) + '</p>';
+		}
+		h += '<h3>Notes</h3><textarea rows="3" class="large-text" data-bind="issue.notes">' + esc( is.notes ) + '</textarea></details></div>';
 
 		// Toolbar.
 		h += '<div class="pf-toolbar">' +
 			btn( 'save-issue', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled', 'button-primary' ) + ' ' +
-			btn( 'draw-missing', 'Draw pages without art', anyBusy() ? 'disabled' : '' ) + ' ' +
-			btn( 'review-all', 'Review all unreviewed pages', anyBusy() ? 'disabled' : '' ) + ' ' +
+			btn( 'plan', 'Make all prompts with Claude', anyBusy() ? 'disabled' : '' ) + ' ' +
+			btn( 'draw-missing', 'Generate pages without art', anyBusy() ? 'disabled' : '' ) + ' ' +
+			btn( 'review-all', 'Review unreviewed pages', anyBusy() ? 'disabled' : '' ) + ' ' +
+			fileBtn( 'Add art from files', 'multiple data-file="bulk-art"' ) + ' ' +
 			btn( 'build-pdf', 'Build PDF', anyBusy() || ! drawn ? 'disabled' : '' ) +
-			' <label><input type="checkbox" data-bind="pdf.approved" ' + ( state.pdfApproved ? 'checked' : '' ) + '> approved pages only</label>' +
+			' <label><input type="checkbox" data-bind="pdf.approved" ' + ( state.pdfApproved ? 'checked' : '' ) + '> approved only</label>' +
 			( is.pdf && is.pdf.url ? ' <a class="button" href="' + esc( is.pdf.url ) + '" target="_blank" rel="noopener">Open PDF</a>' : '' ) +
 			'<span class="pf-muted"> ' + drawn + ' of ' + is.pages.length + ' drawn</span></div>';
 
+		if ( ! is.pages.length ) {
+			h += '<p class="pf-muted">No pages yet. Write the full story above, or add pages by hand.</p>';
+		}
 		is.pages.forEach( function ( p, n ) {
 			h += renderPage( p, n, is, kit );
 		} );
@@ -452,29 +675,62 @@
 	function renderPage( p, n, is, kit ) {
 		var busy = state.busy[ 'page-' + p.uid ];
 		var media = is.media || {};
+		var u = esc( p.uid );
 		var review = p.review && p.review.for === p.current ? p.review : null;
-		var h = '<div class="pf-page' + ( p.approved ? ' is-approved' : '' ) + ( busy ? ' is-busy' : '' ) + '" id="page-' + esc( p.uid ) + '">';
-		h += '<div class="pf-page-art">';
+		var curVer = p.versions.filter( function ( v ) {
+			return v.id === p.current;
+		} )[ 0 ];
+		var h = '<section class="pf-page' + ( p.approved ? ' is-approved' : '' ) + ( busy ? ' is-busy' : '' ) + '" id="page-' + u + '">';
+
+		// Heading.
+		h += '<div class="pf-page-head"><h2><input class="pf-label" data-bind="page.' + u + '.label" value="' + esc( p.label ) + '" placeholder="' + ( p.kind === 'cover' ? 'Cover' : 'Page ' + n ) + '"></h2>' +
+			'<select data-bind="page.' + u + '.kind"><option value="page"' + ( p.kind === 'page' ? ' selected' : '' ) + '>Page</option><option value="cover"' + ( p.kind === 'cover' ? ' selected' : '' ) + '>Cover</option></select>' +
+			'<span class="pf-spacer"></span>' +
+			( p.approved ? '<span class="pf-badge">Approved</span>' : '' ) +
+			btn( 'move-up', '↑', 'data-uid="' + u + '" title="Move up"', 'button-small' ) +
+			btn( 'move-down', '↓', 'data-uid="' + u + '" title="Move down"', 'button-small' ) +
+			btn( 'delete-page', 'Delete', 'data-uid="' + u + '"', 'button-small button-link-delete' ) + '</div>';
+
+		h += '<div class="pf-page-grid"><div class="pf-page-art">';
+		// Left: preview + Generate.
 		if ( p.current ) {
-			h += '<a href="' + esc( full( media, p.current ) ) + '" target="_blank" rel="noopener"><img src="' + esc( full( media, p.current ) ) + '" alt=""></a>';
+			h += '<a href="' + esc( full( media, p.current ) ) + '" target="_blank" rel="noopener"><img src="' + esc( full( media, p.current ) ) + '" alt="' + esc( p.label ) + '"></a>';
 		} else {
-			h += '<div class="pf-empty">No art yet</div>';
+			h += '<div class="pf-empty">' + ( busy ? '<span class="spinner is-active"></span> ' + esc( busy ) : 'No art yet' ) + '</div>';
 		}
+		h += '<div class="pf-art-actions">' +
+			btn( 'draw', p.current ? 'Generate again' : 'Generate', 'data-uid="' + u + '"' + ( busy || ! ( p.script || '' ).trim() && ! p.prompt_override ? ' disabled title="Write or make the prompt first"' : '' ), 'button-primary' ) + ' ' +
+			fileBtn( 'Upload art', 'data-file="page-art" data-uid="' + u + '"', 'button-small' ) +
+			'</div>';
 		if ( p.versions.length > 1 ) {
 			h += '<div class="pf-versions">';
 			p.versions.forEach( function ( v, vi ) {
-				h += '<button type="button" class="pf-ver' + ( v.id === p.current ? ' is-current' : '' ) + '" data-action="use-version" data-uid="' + esc( p.uid ) + '" data-id="' + v.id + '" title="' + esc( 'v' + ( vi + 1 ) + ' ' + v.at + ' ' + v.note ) + '"><img src="' + esc( thumb( media, v.id ) ) + '" alt="v' + ( vi + 1 ) + '"></button>';
+				h += '<button type="button" class="pf-ver' + ( v.id === p.current ? ' is-current' : '' ) + '" data-action="use-version" data-uid="' + u + '" data-id="' + v.id + '" title="' + esc( 'v' + ( vi + 1 ) + ' ' + v.at + ' ' + v.note ) + '"><img src="' + esc( thumb( media, v.id ) ) + '" alt="v' + ( vi + 1 ) + '"></button>';
 			} );
 			h += '</div>';
 		}
+		if ( p.current ) {
+			h += '<div class="pf-art-actions">' + btn( 'review', 'Review with Claude', 'data-uid="' + u + '"' + ( busy ? ' disabled' : '' ), 'button-small' ) +
+				' <label><input type="checkbox" data-bind="approve.' + u + '"' + ( p.approved ? ' checked' : '' ) + '> Approved for the book</label></div>';
+			if ( curVer && curVer.note ) {
+				h += '<p class="pf-muted pf-small">' + esc( curVer.note ) + ( curVer.at ? ' · ' + esc( curVer.at ) : '' ) + '</p>';
+			}
+		}
 		h += '</div><div class="pf-page-body">';
-		h += '<div class="pf-row"><strong>' + ( n + 1 ) + '.</strong> <input class="pf-label" data-bind="page.' + esc( p.uid ) + '.label" value="' + esc( p.label ) + '"> ' +
-			'<select data-bind="page.' + esc( p.uid ) + '.kind"><option value="page"' + ( p.kind === 'page' ? ' selected' : '' ) + '>Page</option><option value="cover"' + ( p.kind === 'cover' ? ' selected' : '' ) + '>Cover</option></select>' +
-			'<span class="pf-spacer"></span>' +
-			btn( 'move-up', '↑', 'data-uid="' + esc( p.uid ) + '" title="Move up"', 'button-small' ) +
-			btn( 'move-down', '↓', 'data-uid="' + esc( p.uid ) + '" title="Move down"', 'button-small' ) +
-			btn( 'delete-page', 'Delete', 'data-uid="' + esc( p.uid ) + '"', 'button-small button-link-delete' ) + '</div>';
-		h += '<textarea rows="2" class="large-text" data-bind="page.' + esc( p.uid ) + '.summary" placeholder="What happens on this page">' + esc( p.summary ) + '</textarea>';
+
+		// Right: idea box, sketch, Make into prompt, prompt box.
+		h += '<label class="pf-box-label" for="idea-' + u + '">Idea</label>' +
+			'<textarea id="idea-' + u + '" rows="4" class="large-text" data-bind="page.' + u + '.summary" placeholder="What happens on this page, in your own words. Lines in quotes are kept word for word.">' + esc( p.summary ) + '</textarea>';
+		h += '<div class="pf-sketch-row">';
+		if ( p.sketch ) {
+			h += '<a href="' + esc( full( media, p.sketch ) ) + '" target="_blank" rel="noopener" class="pf-sketch"><img src="' + esc( thumb( media, p.sketch ) ) + '" alt="Sketch"></a>' +
+				'<span class="pf-muted pf-small">Your sketch: Claude follows it when making the prompt, and Nano Banana uses it as the layout.</span> ' +
+				btn( 'remove-sketch', 'Remove sketch', 'data-uid="' + u + '"', 'button-link-delete' ) + ' ';
+		}
+		h += fileBtn( p.sketch ? 'Replace sketch' : 'Load sketch', 'data-file="page-sketch" data-uid="' + u + '"', 'button-small' ) + ' ' +
+			btn( 'idea', 'Make into prompt', 'data-uid="' + u + '"' + ( busy ? ' disabled' : '' ) ) + '</div>';
+		h += '<label class="pf-box-label" for="prompt-' + u + '">Prompt</label>' +
+			'<textarea id="prompt-' + u + '" rows="10" class="large-text code" data-bind="page.' + u + '.script" placeholder="' + ( p.kind === 'cover' ? 'The cover prompt' : 'Page ' + n + '. Four panels: …\nPanel 1 (wide): …\nChowder: &quot;…&quot;' ) + '">' + esc( p.script ) + '</textarea>';
 
 		// Characters and scene blocks.
 		h += '<div class="pf-tags">';
@@ -482,36 +738,29 @@
 			var on = p.characters.some( function ( x ) {
 				return x.toLowerCase() === c.name.toLowerCase();
 			} );
-			h += '<label class="pf-tag' + ( on ? ' is-on' : '' ) + '"><input type="checkbox" data-bind="pagechar.' + esc( p.uid ) + '" value="' + esc( c.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( c.name ) + '</label>';
+			h += '<label class="pf-tag' + ( on ? ' is-on' : '' ) + '"><input type="checkbox" data-bind="pagechar.' + u + '" value="' + esc( c.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( c.name ) + '</label>';
 		} );
 		kit.extra_blocks.forEach( function ( b ) {
 			var on = p.extras.indexOf( b.name ) >= 0;
-			h += '<label class="pf-tag pf-tag-extra' + ( on ? ' is-on' : '' ) + '"><input type="checkbox" data-bind="pageextra.' + esc( p.uid ) + '" value="' + esc( b.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( b.name ) + '</label>';
+			h += '<label class="pf-tag pf-tag-extra' + ( on ? ' is-on' : '' ) + '"><input type="checkbox" data-bind="pageextra.' + u + '" value="' + esc( b.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( b.name ) + '</label>';
 		} );
-		h += '</div>';
-		var unknown = p.characters.filter( function ( x ) {
-			return ! kit.characters.some( function ( c ) {
-				return c.name.toLowerCase() === x.toLowerCase();
-			} );
-		} );
-		if ( unknown.length ) {
-			h += '<p class="pf-muted">Also on this page (not in the prompt kit, described in the script): ' + esc( unknown.join( ', ' ) ) + '</p>';
-		}
+		h += '</div><p class="pf-muted pf-small">Ticked characters send their reference art with this page.</p>';
 
-		h += '<textarea rows="9" class="large-text code" data-bind="page.' + esc( p.uid ) + '.script" placeholder="Panel 1 (wide shot): …">' + esc( p.script ) + '</textarea>';
-
-		// Prompt preview and override.
+		// What was sent.
 		var op = state.openPrompt[ p.uid ];
-		h += '<details' + ( op || p.prompt_override ? ' open' : '' ) + '><summary data-action="show-prompt" data-uid="' + esc( p.uid ) + '">Full image prompt and references</summary>';
+		h += '<details' + ( op || p.prompt_override ? ' open' : '' ) + '><summary data-action="show-prompt" data-uid="' + u + '">Full prompt sent to Nano Banana</summary>';
+		if ( curVer && curVer.prompt && ! op ) {
+			h += '<p class="description">Sent for the art shown:</p><pre class="pf-prompt">' + esc( curVer.prompt ) + '</pre>';
+		}
 		if ( op ) {
-			h += '<pre class="pf-prompt">' + esc( op.prompt ) + '</pre><div class="pf-refs">';
+			h += '<p class="description">What "Generate" will send now, with these reference images:</p><pre class="pf-prompt">' + esc( op.prompt ) + '</pre><div class="pf-refs">';
 			op.refs.forEach( function ( r ) {
 				h += '<figure><img src="' + esc( r.thumb ) + '" alt="" title="' + esc( r.title ) + '"></figure>';
 			} );
 			h += '</div>';
 		}
-		h += '<p class="description">To hand-write the whole prompt instead, put it here (leave empty to build it from the kit):</p>' +
-			'<textarea rows="3" class="large-text code" data-bind="page.' + esc( p.uid ) + '.prompt_override">' + esc( p.prompt_override ) + '</textarea></details>';
+		h += '<p class="description">To hand-write the whole prompt instead, put it here (leave empty to use the starter and prompt above):</p>' +
+			'<textarea rows="3" class="large-text code" data-bind="page.' + u + '.prompt_override">' + esc( p.prompt_override ) + '</textarea></details>';
 
 		// Review.
 		if ( review ) {
@@ -522,23 +771,18 @@
 				} ).join( '' ) + '</ul>';
 			}
 			if ( review.edit_instruction ) {
-				h += '<p>' + btn( 'apply-review-edit', 'Apply suggested fix with Nano Banana', 'data-uid="' + esc( p.uid ) + '"' + ( busy ? ' disabled' : '' ) ) + ' <span class="pf-muted">' + esc( review.edit_instruction ) + '</span></p>';
+				h += '<p>' + btn( 'apply-review-edit', 'Apply suggested fix with Nano Banana', 'data-uid="' + u + '"' + ( busy ? ' disabled' : '' ) ) + ' <span class="pf-muted">' + esc( review.edit_instruction ) + '</span></p>';
 			}
 			h += '</div>';
 		}
 
-		// Actions.
 		h += '<div class="pf-actions">' +
-			'<input class="regular-text" data-bind="instr.' + esc( p.uid ) + '" value="' + esc( ( state.instr && state.instr[ p.uid ] ) || '' ) + '" placeholder="Instruction (e.g. make Pip look scared; fix the misspelled caption)"> ' +
-			btn( 'refine', 'Rewrite script with Claude', 'data-uid="' + esc( p.uid ) + '"' + ( busy ? ' disabled' : '' ) ) + ' ' +
-			btn( 'edit-image', 'Edit image with Nano Banana', 'data-uid="' + esc( p.uid ) + '"' + ( busy || ! p.current ? ' disabled' : '' ) ) +
-			'</div><div class="pf-actions">' +
-			btn( 'draw', p.current ? 'Redraw' : 'Draw', 'data-uid="' + esc( p.uid ) + '"' + ( busy ? ' disabled' : '' ), 'button-primary' ) + ' ' +
-			btn( 'review', 'Review with Claude', 'data-uid="' + esc( p.uid ) + '"' + ( busy || ! p.current ? ' disabled' : '' ) ) + ' ' +
-			'<label><input type="checkbox" data-bind="approve.' + esc( p.uid ) + '"' + ( p.approved ? ' checked' : '' ) + ( p.current ? '' : ' disabled' ) + '> Approved for the book</label>' +
+			'<input class="regular-text" data-bind="instr.' + u + '" value="' + esc( ( state.instr && state.instr[ p.uid ] ) || '' ) + '" placeholder="Change request (e.g. make Pip look scared; fix the misspelled caption)"> ' +
+			btn( 'refine', 'Rewrite prompt', 'data-uid="' + u + '"' + ( busy ? ' disabled' : '' ) ) + ' ' +
+			btn( 'edit-image', 'Edit image', 'data-uid="' + u + '"' + ( busy || ! p.current ? ' disabled' : '' ) ) +
 			( busy ? ' <span class="spinner is-active"></span> ' + esc( busy ) : '' ) +
 			'</div>';
-		h += '</div></div>';
+		h += '</div></div></section>';
 		return h;
 	}
 
@@ -561,6 +805,15 @@
 		var s = state.current;
 		var rerender = el.tagName === 'SELECT' || el.type === 'checkbox';
 		switch ( parts[ 0 ] ) {
+			case 'np':
+				state.newPerson[ parts[ 1 ] ] = el.type === 'radio' ? el.value : val;
+				if ( el.type === 'radio' || parts[ 1 ] === 'cls' || parts[ 1 ] === 'first' || parts[ 1 ] === 'last' ) {
+					render();
+				}
+				return;
+			case 'pw':
+				state.pwValue = val;
+				return;
 			case 'gemini_model_pick':
 				if ( val !== 'custom' ) {
 					app.querySelector( '[name="gemini_model"]' ).value = val;
@@ -569,6 +822,16 @@
 			case 'assist':
 				state.assist = val;
 				return;
+			case 'ni':
+				state.newIssue[ parts[ 1 ] ] = val;
+				if ( parts[ 1 ] === 'series_id' ) {
+					state.newIssue.number = 0;
+					render();
+				}
+				return;
+			case 'style':
+				s.kit[ 'style_' + parts[ 1 ] ] = val;
+				break;
 			case 'series':
 				s[ parts[ 1 ] ] = val;
 				break;
@@ -586,7 +849,7 @@
 				break;
 			case 'plan':
 				if ( parts[ 1 ] === 'count' ) {
-					state.planCount = parseInt( val, 10 ) || 22;
+					state.planCount = parseInt( val, 10 ) || 0;
 				} else {
 					state.planNotes = val;
 				}
@@ -641,11 +904,12 @@
 		return {
 			title: is.title, number: is.number, synopsis: is.synopsis, aspect_ratio: is.aspect_ratio,
 			image_size: is.image_size, lettering: is.lettering, continuity: is.continuity,
+			plot: is.plot, lesson: is.lesson, prompt_mode: is.prompt_mode, starter: is.starter, notes: is.notes,
 			pages: is.pages.map( function ( p ) {
 				return {
 					uid: p.uid, label: p.label, kind: p.kind, summary: p.summary, script: p.script,
 					characters: p.characters, extras: p.extras, prompt_override: p.prompt_override,
-					approved: p.approved, current: p.current,
+					approved: p.approved, current: p.current, sketch: p.sketch || 0,
 				};
 			} ),
 		};
@@ -684,11 +948,17 @@
 			return sp;
 		} );
 		if ( state.dirty ) {
-			[ 'title', 'number', 'synopsis', 'aspect_ratio', 'image_size', 'lettering', 'continuity' ].forEach( function ( k ) {
+			[ 'title', 'number', 'synopsis', 'aspect_ratio', 'image_size', 'lettering', 'continuity', 'plot', 'lesson', 'prompt_mode', 'starter', 'notes' ].forEach( function ( k ) {
 				server[ k ] = local[ k ];
 			} );
 		}
 		state.issue = server;
+		state.issues.forEach( function ( i ) {
+			if ( i.id === server.id ) {
+				i.title = server.title;
+				i.number = server.number;
+			}
+		} );
 		if ( state.openPrompt[ uid ] ) {
 			delete state.openPrompt[ uid ];
 		}
@@ -757,6 +1027,85 @@
 				} );
 			} );
 		},
+		'create-person': function () {
+			var f = state.newPerson;
+			if ( ! f.first.trim() ) {
+				return notice( 'Enter a first name.', 'error' );
+			}
+			return job( 'people', 'Creating the login', function () {
+				return call( '/users', 'POST', { first: f.first, last: f.last, 'class': f.cls, mode: f.mode, password: f.mode === 'password' ? f.password : '' } ).then( function ( res ) {
+					addInvite( res.user.name, res.invitation, res.existing ? 'This login already existed on the site; it now has Forge access.' : '' );
+					state.newPerson = null;
+					return reloadPeople();
+				} );
+			} );
+		},
+		'copy-invite': function ( el ) {
+			var ta = app.querySelector( '[data-invite="' + el.getAttribute( 'data-n' ) + '"]' );
+			ta.select();
+			var done = function () {
+				el.textContent = 'Copied';
+			};
+			if ( navigator.clipboard && navigator.clipboard.writeText ) {
+				return navigator.clipboard.writeText( ta.value ).then( done, function () {
+					document.execCommand( 'copy' );
+					done();
+				} );
+			}
+			document.execCommand( 'copy' );
+			done();
+		},
+		'dismiss-invite': function ( el ) {
+			state.invites.splice( +el.getAttribute( 'data-n' ), 1 );
+			render();
+		},
+		'set-password': function ( el ) {
+			state.pwFor = +el.getAttribute( 'data-id' );
+			state.pwValue = '';
+			render();
+		},
+		'cancel-password': function () {
+			state.pwFor = null;
+			render();
+		},
+		'save-password': function ( el ) {
+			var id = +el.getAttribute( 'data-id' );
+			var u = state.people.users.filter( function ( x ) {
+				return x.id === id;
+			} )[ 0 ];
+			var pw = state.pwValue || '';
+			if ( pw && pw.length < 8 ) {
+				return notice( 'A password needs at least 8 characters.', 'error' );
+			}
+			return job( 'people', 'Setting the password', function () {
+				return call( '/users/' + id + '/password', 'POST', { password: pw } ).then( function ( res ) {
+					state.pwFor = null;
+					addInvite( u.name, res.invitation, 'New password set.' );
+				} );
+			} );
+		},
+		'make-link': function ( el ) {
+			var id = +el.getAttribute( 'data-id' );
+			var u = state.people.users.filter( function ( x ) {
+				return x.id === id;
+			} )[ 0 ];
+			return job( 'people', 'Making a link', function () {
+				return call( '/users/' + id + '/link', 'POST', {} ).then( function ( res ) {
+					addInvite( u.name, res.invitation, 'Their current password keeps working until they use the link.' );
+				} );
+			} );
+		},
+		'remove-person': function ( el ) {
+			var id = +el.getAttribute( 'data-id' );
+			if ( ! window.confirm( 'Remove this person\'s access to Panel Forge? Their WordPress account stays, and you can add them back any time.' ) ) {
+				return;
+			}
+			return job( 'people', 'Removing access', function () {
+				return call( '/users/' + id, 'POST', { 'class': '' } ).then( reloadPeople ).then( function () {
+					notice( 'Access removed.' );
+				} );
+			} );
+		},
 		'test-settings': function () {
 			return job( 'test', 'Testing Claude and Gemini', function () {
 				return call( '/settings/test', 'POST', {} ).then( function ( r ) {
@@ -775,9 +1124,16 @@
 			} );
 		},
 		'sample-series': function () {
-			return job( 'sample', 'Adding the Otternauts bible', function () {
+			return job( 'sample', 'Adding the Otternauts bible and Issue 1 with its art (about a minute)', function () {
 				return call( '/series/sample', 'POST', {} ).then( function ( s ) {
 					go( '#/series/' + s.id );
+				} );
+			} );
+		},
+		'sample-issue': function ( el ) {
+			return job( 'sample', 'Adding Issue 1 with its prompts and art (about a minute)', function () {
+				return call( '/series/' + el.getAttribute( 'data-id' ) + '/sample-issue', 'POST', {} ).then( function ( i ) {
+					go( '#/issue/' + i.id );
 				} );
 			} );
 		},
@@ -785,13 +1141,77 @@
 			go( '#/series/' + el.getAttribute( 'data-id' ) );
 		},
 		'new-issue': function ( el ) {
-			var title = window.prompt( 'Issue title', 'New issue' );
-			if ( ! title ) {
+			state.newIssue = null;
+			go( '#/new-issue/' + el.getAttribute( 'data-id' ) );
+		},
+		'create-issue': function () {
+			var f = state.newIssue;
+			return job( 'create', f.story ? 'Creating the issue, then Claude writes the full story' : 'Creating the issue', function () {
+				return call( '/issues', 'POST', { series_id: +f.series_id, title: f.title, number: +f.number, plot: f.plot, page_count: f.story ? 0 : +f.pages || 0 } ).then( function ( i ) {
+					state.issues.push( { id: i.id, title: i.title, series_id: i.series_id, number: i.number, pages: i.pages.length, starter: !! i.starter } );
+					if ( ! f.story || ! f.plot.trim() ) {
+						return i;
+					}
+					return call( '/issues/' + i.id + '/story', 'POST', { page_count: +f.pages || 22 } ).catch( function ( e ) {
+						notice( 'The issue was created, but the story failed: ' + errMsg( e ), 'error' );
+						return i;
+					} );
+				} ).then( function ( i ) {
+					state.newIssue = null;
+					state.planCount = +f.pages || 0;
+					location.hash = '#/issue/' + i.id;
+				} );
+			} );
+		},
+		story: function () {
+			var is = state.issue;
+			var drawnOrWritten = is.pages.filter( function ( p ) {
+				return p.versions.length;
+			} ).length;
+			if ( is.synopsis && ! window.confirm( 'Claude will rewrite the full story and refill the idea boxes of pages without art' + ( drawnOrWritten ? ' (' + drawnOrWritten + ' pages with art keep theirs)' : '' ) + '. Continue?' ) ) {
 				return;
 			}
-			return call( '/issues', 'POST', { series_id: +el.getAttribute( 'data-id' ), title: title, number: +el.getAttribute( 'data-next' ) } ).then( function ( i ) {
-				go( '#/issue/' + i.id );
+			var count = state.planCount || is.pages.filter( function ( p ) {
+				return p.kind === 'page';
+			} ).length || 22;
+			return job( 'story', 'Claude is writing the full story', function () {
+				return saveIfDirty().then( function () {
+					return call( '/issues/' + is.id + '/story', 'POST', { page_count: count } );
+				} ).then( function ( res ) {
+					state.issue = res;
+					state.dirty = false;
+					notice( 'Story written, with an idea for every page. Use "Make into prompt" on a page, or "Make all prompts with Claude".' );
+				} );
 			} );
+		},
+		'toggle-starter': function () {
+			state.openStarter = ! state.openStarter;
+			render();
+		},
+		'starter-default': function () {
+			if ( state.issue.starter && ! window.confirm( 'Replace this issue\'s session starter with one built from the bible\'s prompt kit?' ) ) {
+				return;
+			}
+			return saveIfDirty().then( function () {
+				return call( '/issues/' + state.issue.id + '/starter-default', 'POST', {} );
+			} ).then( function ( r ) {
+				state.issue.starter = r.starter;
+				state.dirty = true;
+				render();
+			} );
+		},
+		idea: function ( el ) {
+			var uid = el.getAttribute( 'data-uid' );
+			var p = findPage( uid );
+			if ( ! ( p.summary || '' ).trim() && ! p.sketch ) {
+				return notice( 'Type an idea or load a sketch first.', 'error' );
+			}
+			return pageJob( uid, 'Claude is making the prompt', 'idea' );
+		},
+		'remove-sketch': function ( el ) {
+			findPage( el.getAttribute( 'data-uid' ) ).sketch = 0;
+			state.dirty = true;
+			return saveIssue().then( render );
 		},
 		'save-series': function () {
 			return job( 'save', 'Saving', function () {
@@ -847,7 +1267,7 @@
 			render();
 		},
 		'add-char': function () {
-			state.current.kit.characters.push( { name: 'NEW CHARACTER', block: 'NEW CHARACTER: ', refs: [] } );
+			state.current.kit.characters.push( { name: 'New character', block: '', refs: [], idea: '', sketch: 0, previews: [] } );
 			state.dirty = true;
 			render();
 		},
@@ -915,6 +1335,71 @@
 			list.unshift( id );
 			state.dirty = true;
 			render();
+		},
+		'entry-show': function ( el ) {
+			state.entryShow = state.entryShow || {};
+			state.entryShow[ el.getAttribute( 'data-key' ) ] = +el.getAttribute( 'data-id' );
+			render();
+		},
+		'entry-use': function ( el ) {
+			var s = state.current;
+			var id = +el.getAttribute( 'data-id' );
+			var list = el.getAttribute( 'data-target' ) === 'style' ? s.kit.style_refs : s.kit.characters[ +el.getAttribute( 'data-i' ) ].refs;
+			if ( list.indexOf( id ) < 0 ) {
+				list.unshift( id );
+			}
+			state.dirty = true;
+			return actions[ 'save-series' ]();
+		},
+		'entry-unsketch': function ( el ) {
+			var s = state.current;
+			if ( el.getAttribute( 'data-target' ) === 'style' ) {
+				s.kit.style_sketch = 0;
+			} else {
+				s.kit.characters[ +el.getAttribute( 'data-i' ) ].sketch = 0;
+			}
+			state.dirty = true;
+			render();
+		},
+		'entry-prompt': function ( el ) {
+			var target = el.getAttribute( 'data-target' );
+			var i = +el.getAttribute( 'data-i' );
+			var s = state.current;
+			var e = target === 'style' ? { idea: s.kit.style_idea, sketch: s.kit.style_sketch } : s.kit.characters[ i ];
+			if ( ! ( e.idea || '' ).trim() && ! e.sketch ) {
+				return notice( 'Type an idea or load a sketch first.', 'error' );
+			}
+			return job( 'entry-' + target + i, 'Claude is making the prompt', function () {
+				var first = state.dirty ? saveSeries() : Promise.resolve();
+				return first.then( function () {
+					return call( '/series/' + s.id + '/entry-prompt', 'POST', { target: target, index: i } );
+				} ).then( function ( r ) {
+					if ( target === 'style' ) {
+						state.current.kit.style_block = r.block;
+					} else {
+						state.current.kit.characters[ i ].block = r.block;
+					}
+					state.dirty = true;
+					notice( 'Prompt updated. Read it over, then save and generate a preview.' );
+				} );
+			} );
+		},
+		'entry-preview': function ( el ) {
+			var target = el.getAttribute( 'data-target' );
+			var i = +el.getAttribute( 'data-i' );
+			var key = 'entry-' + target + i;
+			return job( key, 'Nano Banana is drawing a preview', function () {
+				var first = state.dirty ? saveSeries() : Promise.resolve();
+				return first.then( function () {
+					return call( '/series/' + state.current.id + '/preview', 'POST', { target: target, index: i } );
+				} ).then( function ( res ) {
+					state.current = res;
+					state.dirty = false;
+					if ( state.entryShow ) {
+						delete state.entryShow[ key ];
+					}
+				} );
+			} );
 		},
 		'model-sheet': function ( el ) {
 			var i = +el.getAttribute( 'data-i' );
@@ -1074,6 +1559,14 @@
 		},
 	};
 
+	function personClass( id, cls ) {
+		return job( 'people', 'Saving', function () {
+			return call( '/users/' + id, 'POST', { 'class': cls } ).then( reloadPeople ).then( function () {
+				notice( 'Class changed.' );
+			} );
+		} );
+	}
+
 	function movePage( uid, dir ) {
 		var pages = state.issue.pages;
 		var i = pages.findIndex( function ( p ) {
@@ -1111,20 +1604,137 @@
 		}
 	} );
 	app.addEventListener( 'input', onInput );
+	function postFile( path, file, fields ) {
+		var fd = new FormData();
+		fd.append( 'file', file, file.name );
+		Object.keys( fields || {} ).forEach( function ( k ) {
+			fd.append( k, fields[ k ] );
+		} );
+		return api( { url: PF.root + path, method: 'POST', body: fd } );
+	}
+
+	/** Match an art file to a page by its name: cover.jpg, page-07.png, p7.jpg, "Page 7.jpg". */
+	function pageForFile( name ) {
+		var pages = state.issue.pages;
+		if ( /cover/i.test( name ) ) {
+			return pages.filter( function ( p ) {
+				return p.kind === 'cover';
+			} )[ 0 ];
+		}
+		var m = name.match( /(?:page|^p)[\s_\-]*0*(\d+)/i ) || name.match( /^0*(\d+)\b/ );
+		if ( ! m ) {
+			return null;
+		}
+		var n = parseInt( m[ 1 ], 10 );
+		var byLabel = pages.filter( function ( p ) {
+			return new RegExp( '^page\\s+0*' + n + '\\b', 'i' ).test( p.label );
+		} )[ 0 ];
+		if ( byLabel ) {
+			return byLabel;
+		}
+		return pages.filter( function ( p ) {
+			return p.kind === 'page';
+		} )[ n - 1 ] || null;
+	}
+
+	function onFile( input ) {
+		var kind = input.getAttribute( 'data-file' );
+		var files = Array.prototype.slice.call( input.files || [] );
+		input.value = '';
+		if ( ! files.length ) {
+			return;
+		}
+		if ( kind === 'page-art' || kind === 'page-sketch' ) {
+			var uid = input.getAttribute( 'data-uid' );
+			return job( 'page-' + uid, kind === 'page-art' ? 'Uploading art' : 'Loading sketch', function () {
+				return saveIfDirty().then( function () {
+					return postFile( '/issues/' + state.issue.id + '/pages/' + uid + '/attach', files[ 0 ], { role: kind === 'page-art' ? 'art' : 'sketch' } );
+				} ).then( function ( res ) {
+					mergeIssue( res, uid );
+				} );
+			} );
+		}
+		if ( kind === 'bulk-art' ) {
+			var matched = [];
+			var missed = [];
+			files.forEach( function ( f ) {
+				var p = pageForFile( f.name );
+				if ( p ) {
+					matched.push( [ p.uid, f ] );
+				} else {
+					missed.push( f.name );
+				}
+			} );
+			return job( 'bulk', 'Adding ' + matched.length + ' art files', function () {
+				var chain = saveIfDirty();
+				matched.forEach( function ( m, n ) {
+					chain = chain.then( function () {
+						state.busy.bulk = 'Adding art ' + ( n + 1 ) + ' of ' + matched.length;
+						render();
+						return postFile( '/issues/' + state.issue.id + '/pages/' + m[ 0 ] + '/attach', m[ 1 ], { role: 'art' } ).then( function ( res ) {
+							mergeIssue( res, m[ 0 ] );
+						} );
+					} );
+				} );
+				return chain.then( function () {
+					notice( 'Added art to ' + matched.length + ' page' + ( matched.length === 1 ? '' : 's' ) + '.' + ( missed.length ? ' No page matched: ' + missed.join( ', ' ) + ' (name files cover, page-01, page-02…).' : '' ), missed.length ? 'error' : 'info' );
+				} );
+			} );
+		}
+		if ( kind === 'entry-sketch' ) {
+			var target = input.getAttribute( 'data-target' );
+			var i = +input.getAttribute( 'data-i' );
+			var s = state.current;
+			return job( 'entry-' + target + i, 'Loading sketch', function () {
+				var first = state.dirty ? saveSeries() : Promise.resolve();
+				return first.then( function () {
+					return postFile( '/series/' + s.id + '/sketch', files[ 0 ], { target: target, index: i } );
+				} ).then( function ( r ) {
+					s.media[ r.attachment.id ] = r.attachment;
+					if ( target === 'style' ) {
+						s.kit.style_sketch = r.attachment.id;
+					} else {
+						s.kit.characters[ i ].sketch = r.attachment.id;
+					}
+					return saveSeries();
+				} );
+			} );
+		}
+	}
+
 	app.addEventListener( 'change', function ( e ) {
+		if ( e.target.getAttribute && e.target.getAttribute( 'data-file' ) ) {
+			return onFile( e.target );
+		}
+		if ( e.target.getAttribute && e.target.getAttribute( 'data-issue-menu' ) ) {
+			var v = e.target.value;
+			if ( v === 'new' ) {
+				state.newIssue = null;
+				go( '#/new-issue' );
+				return render();
+			}
+			if ( v ) {
+				go( '#/issue/' + v );
+			}
+			return render();
+		}
 		if ( e.target.getAttribute && e.target.getAttribute( 'data-upload' ) ) {
 			if ( e.target.files && e.target.files.length ) {
 				uploadFiles( e.target.files );
 			}
 			return;
 		}
-		if ( e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ) {
+		var pc = e.target.getAttribute && e.target.getAttribute( 'data-person-class' );
+		if ( pc ) {
+			return personClass( +pc, e.target.value );
+		}
+		if ( e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio' ) {
 			onInput( e );
 		}
 	} );
 	app.addEventListener( 'input', function ( e ) {
 		// Selects and checkboxes are handled on change only.
-		if ( e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ) {
+		if ( e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio' ) {
 			e.stopImmediatePropagation();
 		}
 	}, true );

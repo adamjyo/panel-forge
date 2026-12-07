@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class PF_Images {
 
 	/** Save raw image bytes as a Media Library attachment. Returns attachment id or WP_Error. */
-	public static function save_bytes( $bytes, $mime, $basename, $title = '' ) {
+	public static function save_bytes( $bytes, $mime, $basename, $title = '', $parent = 0 ) {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		$ext = 'png';
 		if ( 'image/jpeg' === $mime ) {
@@ -31,13 +31,30 @@ class PF_Images {
 			'post_content'   => '',
 			'post_status'    => 'inherit',
 		);
-		$id = wp_insert_attachment( $attachment, $upload['file'] );
+		$id = wp_insert_attachment( $attachment, $upload['file'], (int) $parent );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
 		update_post_meta( $id, '_pf_generated', 1 );
 		wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $upload['file'] ) );
 		return $id;
+	}
+
+	/**
+	 * Save an uploaded file (from $_FILES) to the Media Library, filed under $parent (an issue).
+	 * Only images are accepted.
+	 */
+	public static function save_upload( array $file, $title, $parent = 0, $basename = '' ) {
+		if ( empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
+			return new WP_Error( 'pf_upload', 'No file received.', array( 'status' => 400 ) );
+		}
+		$check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'] );
+		if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
+			return new WP_Error( 'pf_upload', 'Only image files can be added here.', array( 'status' => 400 ) );
+		}
+		$bytes = file_get_contents( $file['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$name  = $basename ? $basename : pathinfo( $file['name'], PATHINFO_FILENAME );
+		return self::save_bytes( $bytes, $check['type'], $name, $title, $parent );
 	}
 
 	/**

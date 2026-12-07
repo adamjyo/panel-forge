@@ -19,8 +19,91 @@ class PF_Prompts {
 	 */
 	public static function page_prompt( array $series, array $issue, array $page ) {
 		if ( '' !== trim( $page['prompt_override'] ) ) {
-			return $page['prompt_override'];
+			$prompt = $page['prompt_override'];
+		} elseif ( 'starter' === $issue['prompt_mode'] && '' !== trim( $issue['starter'] ) ) {
+			$prompt = self::starter_page_prompt( $issue, $page );
+		} else {
+			$prompt = self::kit_page_prompt( $series, $issue, $page );
 		}
+		if ( ! empty( $page['sketch'] ) ) {
+			$prompt = 'The FIRST attached image is a rough sketch of this page by the creator. Follow its panel layout, composition, camera angles and character positions, but draw everything finished, in the art style described below. Do not copy the sketch\'s rough lines, paper or handwriting.' . "\n\n" . $prompt;
+		}
+		return $prompt;
+	}
+
+	/**
+	 * The Issue 1 method: the session starter prompt (style, every character, lettering, never list)
+	 * followed by the page prompt, exactly as it was pasted into the Gemini app. API calls have no chat
+	 * memory, so the starter goes with every page.
+	 */
+	public static function starter_page_prompt( array $issue, array $page ) {
+		$script = trim( $page['script'] );
+		// A self-contained prompt (like the Issue 1 cover, which carries its own style) is sent alone.
+		if ( false !== strpos( $script, 'ART STYLE:' ) ) {
+			return $script;
+		}
+		return self::starter_for_api( $issue['starter'], $issue['lettering'] ) . "\n\n" . $script;
+	}
+
+	/** The starter as sent to the API: the chat-only last line removed and the chosen lettering option kept. */
+	public static function starter_for_api( $starter, $lettering ) {
+		$lines = preg_split( '/\r?\n/', trim( $starter ) );
+		$out   = array();
+		foreach ( $lines as $l ) {
+			if ( preg_match( '/^\s*Reply\s+"?Ready"?/i', $l ) ) {
+				continue;
+			}
+			if ( preg_match( '/^\s*LETTERING,\s*OPTION\s+([AB])\s*:\s*(.*)$/i', $l, $m ) ) {
+				$want = 'in_image' === $lettering ? 'A' : ( 'blank_balloons' === $lettering ? 'B' : '' );
+				if ( strtoupper( $m[1] ) === $want ) {
+					$out[] = 'LETTERING: ' . $m[2];
+				} elseif ( '' === $want && 'A' === strtoupper( $m[1] ) ) {
+					$out[] = 'LETTERING: no speech bubbles, captions or text of any kind; leave clear space at the top of panels for lettering to be added later.';
+				}
+				continue;
+			}
+			$out[] = $l;
+		}
+		return trim( preg_replace( "/\n{3,}/", "\n\n", implode( "\n", $out ) ) );
+	}
+
+	/** A session starter prompt in the Issue 1 format, built from the series prompt kit. */
+	public static function default_starter( array $series, array $issue ) {
+		$kit   = $series['kit'];
+		$shape = 'portrait';
+		list( $w, $h ) = array_map( 'intval', explode( ':', $issue['aspect_ratio'] . ':1' ) );
+		if ( $w > $h ) {
+			$shape = 'landscape';
+		} elseif ( $w === $h ) {
+			$shape = 'square';
+		}
+		$t  = 'We are making pages for an original comic book series called ' . $series['title'] . '. I will send one page at a time. For every page, follow these rules exactly and keep every character identical from page to page. Use any uploaded images as the exact character designs and art style.' . "\n\n";
+		$t .= 'PAGE FORMAT: one full comic book page (' . $issue['aspect_ratio'] . ' ' . $shape . '), with clean white gutters between panels, panel borders in black ink, laid out exactly as I describe.' . "\n\n";
+		$style = trim( $kit['style_block'] );
+		foreach ( $kit['extra_blocks'] as $b ) {
+			$style .= ' ' . trim( $b['text'] );
+		}
+		$t .= 'ART STYLE: ' . $style . "\n\n";
+		if ( $kit['characters'] ) {
+			$t .= "CHARACTERS:\n";
+			foreach ( $kit['characters'] as $c ) {
+				$t .= '- ' . trim( $c['block'] ) . "\n";
+			}
+			$t .= "\n";
+		}
+		$t .= "LETTERING, OPTION A: draw speech bubbles and caption boxes with the exact words I give, in clean all-caps comic lettering, spelled exactly as written, with each bubble's tail pointing to the right speaker.\n";
+		$t .= "LETTERING, OPTION B: draw empty white speech bubbles and caption boxes where I mark dialogue, with tails pointing to the right speaker, and no text anywhere.\n\n";
+		$avoid = trim( preg_replace( '/^\s*Avoid:\s*/i', '', $kit['avoid_block'] ) );
+		$avoid = trim( preg_replace( '/,?\s*text or lettering in the image/i', '', $avoid ) );
+		if ( $avoid ) {
+			$t .= 'NEVER: ' . $avoid . "\n\n";
+		}
+		$t .= 'Reply "Ready" and wait for page 1.';
+		return $t;
+	}
+
+	/** Prompt assembled block by block from the prompt kit (the original Panel Forge method). */
+	public static function kit_page_prompt( array $series, array $issue, array $page ) {
 		$kit   = $series['kit'];
 		$parts = array();
 
@@ -112,8 +195,11 @@ class PF_Prompts {
 				$refs[] = $r;
 			}
 		}
+		if ( ! empty( $page['sketch'] ) ) {
+			array_unshift( $refs, (int) $page['sketch'] ); // The prompt says the first image is the sketch.
+		}
 		$refs = array_values( array_unique( array_map( 'intval', $refs ) ) );
-		return array_slice( $refs, 0, max( 0, min( 14, $max ) ) );
+		return array_slice( $refs, 0, max( 1, min( 14, $max ) ) );
 	}
 
 	public static function model_sheet_prompt( array $kit, array $character ) {
@@ -153,12 +239,15 @@ How the page art is made: an image model draws each whole page from a prompt. Th
 - Do not restate the style or a kit character's look in the script; the blocks already do that. Do describe poses, expressions, camera, setting, action, lighting and props.
 - Keep each page to 3 to 6 panels, and at most 3 kit characters in one panel when you can.
 
-Write each page script panel by panel in this shape:
-Panel 1 (wide shot, top third): what we see, who is where, what they are doing.
-CAPTION: "text"
-CAPTAIN CHOWDER: "dialogue"
-SFX: WHUMP
-Panel 2 (...): ...
+Write each page script ("page prompt") in exactly this shape, the format the creator used for Issue 1:
+Page 7. Three wide horizontal panels stacked.
+Panel 1: what we see, who is where, what they are doing, camera and lighting.
+Shelby: "Captain... is it getting darker?"
+Panel 2 (wide): ...
+Reeda (over radio): "..."
+Sound effect: "KA-CHUNK!"
+Caption: "..."
+The first line names the page number and the panel layout. Speakers use the short names readers know (Chowder, Shelby, Pip). A cover is one self-contained prompt with no panels.
 
 Dialogue is short, punchy comic dialogue: at most about 20 words per balloon and 3 balloons per panel, so an image model can letter it cleanly. Spell names consistently.
 TXT;
@@ -202,7 +291,19 @@ TXT;
 		$ask  = self::bible_context( $series ) . "\n\n";
 		$ask .= '<issue number="' . (int) $issue['number'] . '">' . "\n";
 		$ask .= 'Working title: ' . $issue['title'] . "\n";
-		$ask .= "Synopsis and notes from the creator:\n" . $issue['synopsis'] . "\n";
+		if ( '' !== trim( $issue['plot'] ) ) {
+			$ask .= "Plotting notes from the creator:\n" . $issue['plot'] . "\n";
+		}
+		$ask .= "The story:\n" . $issue['synopsis'] . "\n";
+		$ideas = array();
+		foreach ( $issue['pages'] as $p ) {
+			if ( '' !== trim( $p['summary'] ) ) {
+				$ideas[] = '- ' . $p['label'] . ': ' . $p['summary'];
+			}
+		}
+		if ( $ideas ) {
+			$ask .= "\nThe creator's page ideas, in order (follow them):\n" . implode( "\n", $ideas ) . "\n";
+		}
 		if ( $notes ) {
 			$ask .= "\nExtra instructions for this plan:\n" . $notes . "\n";
 		}
@@ -324,4 +425,138 @@ TXT;
 		$ask .= "Creator's instruction: " . $instruction . "\n\nKeep the prompt kit in step with the bible: if the bible already contains prompt blocks, copy them exactly into the kit. Keep existing character names unchanged unless asked, so their reference images stay linked.";
 		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema );
 	}
+	/* ======================= Idea box -> prompt box ======================= */
+
+	/** Turn a page's idea (and the creator's sketch, if any) into the page prompt. */
+	public static function idea_to_prompt( array $series, array $issue, array $page, $page_number ) {
+		$system  = self::writer_rules();
+		$content = array();
+		$ask     = self::bible_context( $series ) . "\n\n" . self::issue_outline( $issue, $page['uid'] ) . "\n\n";
+		if ( 'starter' === $issue['prompt_mode'] && '' !== trim( $issue['starter'] ) ) {
+			$ask .= "<session_starter>\nThis is sent to the image model before your page prompt, so it already covers the art style and every character's look:\n" . $issue['starter'] . "\n</session_starter>\n\n";
+		}
+		$neighbours = self::neighbour_scripts( $issue, $page['uid'] );
+		if ( $neighbours ) {
+			$ask .= "<nearby_pages>\n" . $neighbours . "\n</nearby_pages>\n\n";
+		}
+		$content[] = PF_Claude::text_block( $ask );
+		if ( ! empty( $page['sketch'] ) ) {
+			$img = PF_Claude::image_block( $page['sketch'] );
+			if ( $img ) {
+				$content[] = PF_Claude::text_block( "The creator's rough sketch of this page. Follow its panel layout, who is where, and any notes written on it:" );
+				$content[] = $img;
+			}
+		}
+		$what = 'cover' === $page['kind'] ? 'the cover (one self-contained prompt, no panels; it may carry its own style and character notes)' : 'page ' . (int) $page_number;
+		$tell = "Write the prompt for " . $what . " from the creator's idea" . ( ! empty( $page['sketch'] ) ? ' and sketch' : '' ) . ".\n<idea>\n" . ( '' !== trim( $page['summary'] ) ? $page['summary'] : '(no idea written yet: continue the story from the outline)' ) . "\n</idea>\n";
+		if ( '' !== trim( $page['script'] ) ) {
+			$tell .= "\nThe current prompt, to improve rather than start over where it still fits:\n<current_prompt>\n" . $page['script'] . "\n</current_prompt>\n";
+		}
+		$tell     .= "\nKeep any lines or beats in the idea word for word. Put the creator's idea, tidied, in summary.";
+		$content[] = PF_Claude::text_block( $tell );
+		return PF_Claude::ask( $system, $content, self::page_schema() );
+	}
+
+	private static function neighbour_scripts( array $issue, $uid ) {
+		list( $idx ) = PF_Store::find_page( $issue, $uid );
+		$out = array();
+		foreach ( array( $idx - 1, $idx + 1 ) as $i ) {
+			if ( $i >= 0 && isset( $issue['pages'][ $i ] ) && '' !== trim( $issue['pages'][ $i ]['script'] ) ) {
+				$out[] = ( $i < $idx ? 'Page before: ' : 'Page after: ' ) . $issue['pages'][ $i ]['label'] . "\n" . $issue['pages'][ $i ]['script'];
+			}
+		}
+		return implode( "\n\n", $out );
+	}
+
+	/** Turn a bible entry's idea and sketch into its locked prompt block (a character, or the style). */
+	public static function entry_prompt( array $series, $target, $index ) {
+		$kit = $series['kit'];
+		if ( 'style' === $target ) {
+			$idea   = $kit['style_idea'];
+			$sketch = $kit['style_sketch'];
+			$cur    = $kit['style_block'];
+			$what   = 'the Style block: the art style plus the shared look of the main species, uniforms, ships and settings, in a few dense sentences';
+		} else {
+			$c      = $kit['characters'][ $index ];
+			$idea   = $c['idea'];
+			$sketch = $c['sketch'];
+			$cur    = $c['block'];
+			$what   = 'the locked prompt block for ' . $c['name'] . ': only their fixed look (body shape, colors, face, clothing or armor, accent color, props), one dense sentence or two, starting with the name in capitals and a colon';
+		}
+		$system  = 'You maintain the image prompt kit of a comic series. Prompt blocks are pasted word for word into every image prompt, so they must be concrete, visual and stable: no story, no personality beyond a pose habit, no words that could change from page to page. Never contradict the series bible.';
+		$content = array( PF_Claude::text_block( self::bible_context( $series ) . "\n\nCurrent style block:\n" . $kit['style_block'] ) );
+		if ( $sketch ) {
+			$img = PF_Claude::image_block( $sketch );
+			if ( $img ) {
+				$content[] = PF_Claude::text_block( "The creator's sketch for this entry:" );
+				$content[] = $img;
+			}
+		}
+		$content[] = PF_Claude::text_block( 'Write ' . $what . ".\n<idea>\n" . ( '' !== trim( $idea ) ? $idea : '(no idea written: tighten the current block)' ) . "\n</idea>\n<current_block>\n" . $cur . "\n</current_block>\nKeep the creator's decisions. If a sketch is attached, describe what it shows." );
+		$schema = array(
+			'type'                 => 'object',
+			'properties'           => array( 'block' => array( 'type' => 'string' ) ),
+			'required'             => array( 'block' ),
+			'additionalProperties' => false,
+		);
+		return PF_Claude::ask( $system, $content, $schema, array( 'effort' => 'medium' ) );
+	}
+
+	/** Image prompt for a bible preview: a model sheet for a character, a sample illustration for the style. */
+	public static function preview_prompt( array $kit, $target, $index ) {
+		$sketch_note = 'The FIRST attached image is the creator\'s rough sketch: follow its design, shapes and proportions, but draw it finished in the art style below.';
+		if ( 'style' === $target ) {
+			$parts = array(
+				$kit['style_sketch'] ? $sketch_note : '',
+				trim( $kit['style_block'] ),
+				'Draw one sample comic panel that shows off this art style' . ( '' !== trim( $kit['style_idea'] ) ? ': ' . trim( $kit['style_idea'] ) : ', with the main characters in a typical scene' ) . '. No text.',
+				trim( $kit['avoid_block'] ),
+			);
+		} else {
+			$c     = $kit['characters'][ $index ];
+			$parts = array(
+				$c['sketch'] ? $sketch_note : '',
+				self::model_sheet_prompt( $kit, $c ),
+			);
+		}
+		return implode( "\n\n", array_filter( $parts ) );
+	}
+
+	/** Plotting box -> a full story and a page-by-page breakdown of ideas. */
+	public static function write_story( array $series, array $issue, $page_count ) {
+		$system = 'You are the writer of a comic book series. The series bible is the source of truth for characters, world, tone, format and rules: never contradict it, and keep every character in character. You turn the creator\'s loose plotting notes into a complete issue story, then break it into pages.';
+		$schema = array(
+			'type'                 => 'object',
+			'properties'           => array(
+				'title'      => array( 'type' => 'string' ),
+				'lesson'     => array( 'type' => 'string', 'description' => 'The moral of the issue in one sentence, if the bible calls for one.' ),
+				'story'      => array( 'type' => 'string', 'description' => 'The full story in prose, beginning to end, in a few paragraphs, with the key lines of dialogue.' ),
+				'cover_idea' => array( 'type' => 'string', 'description' => 'One or two sentences on the cover image.' ),
+				'pages'      => array(
+					'type'  => 'array',
+					'items' => array(
+						'type'                 => 'object',
+						'properties'           => array(
+							'title' => array( 'type' => 'string', 'description' => 'Short page title.' ),
+							'idea'  => array( 'type' => 'string', 'description' => 'What happens on this page, beat by beat, with any key lines, in two to five sentences.' ),
+						),
+						'required'             => array( 'title', 'idea' ),
+						'additionalProperties' => false,
+					),
+				),
+			),
+			'required'             => array( 'title', 'lesson', 'story', 'cover_idea', 'pages' ),
+			'additionalProperties' => false,
+		);
+		$ask  = self::bible_context( $series ) . "\n\n";
+		$ask .= '<issue number="' . (int) $issue['number'] . '">' . "\nWorking title: " . $issue['title'] . "\n";
+		$ask .= "<plotting_notes>\n" . ( '' !== trim( $issue['plot'] ) ? $issue['plot'] : '(none: invent a story that fits the bible)' ) . "\n</plotting_notes>\n";
+		if ( '' !== trim( $issue['synopsis'] ) ) {
+			$ask .= "<current_story>\n" . $issue['synopsis'] . "\n</current_story>\n";
+		}
+		$ask .= "</issue>\n\n";
+		$ask .= 'Write the full story of this issue from the plotting notes, then break it into exactly ' . (int) $page_count . ' story pages. Keep every idea, scene and line in the notes, word for word where the creator wrote lines. Follow the bible\'s format, including how the lesson is shown and how an issue ends.';
+		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema );
+	}
+
 }

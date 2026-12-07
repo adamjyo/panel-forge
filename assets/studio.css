@@ -93,7 +93,23 @@ html, body.pf-body { margin: 0; background: var(--pf-bg); color: var(--pf-ink); 
 .pf-char { border-top: 1px solid #f0f0f1; padding-top: 8px; margin-top: 8px; }
 .pf-char-name { font-weight: 600; min-width: 260px; }
 .pf-toolbar { position: sticky; top: 52px; z-index: 10; background: var(--pf-bg); padding: 10px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.pf-page { display: grid; grid-template-columns: 340px 1fr; gap: 18px; background: #fff; border: 1px solid #dcdcde; border-left: 5px solid #dcdcde; border-radius: 6px; padding: 14px; margin: 14px 0; }
+.pf-page { background: #fff; border: 1px solid #dcdcde; border-left: 5px solid #dcdcde; border-radius: 6px; padding: 10px 16px 16px; margin: 18px 0; }
+.pf-page-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--pf-line); padding-bottom: 8px; margin-bottom: 12px; }
+.pf-page-head h2 { margin: 0; flex: 1 1 340px; }
+.pf-page-head h2 input { font-size: 20px; font-weight: 700; border-color: transparent; width: 100%; padding: 4px 6px; }
+.pf-page-head h2 input:hover { border-color: #c5c9d3; }
+.pf-page-grid { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 20px; align-items: start; }
+.pf-art-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.pf-box-label { display: block; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--pf-muted); margin: 4px 0; }
+.pf-sketch-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 14px; }
+.pf-sketch img { width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--pf-line); border-radius: 4px; display: block; }
+.pf-badge { background: var(--pf-ok); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+.pf-small { font-size: 12px; }
+.pf-notes { background: #f7f6f2; border-radius: 6px; padding: 8px 12px; font-size: 14px; margin: 6px 0; }
+.pf-num-sm { width: 80px; }
+.pf-entry { border-top: 1px solid var(--pf-line); padding-top: 10px; margin-top: 14px; }
+.pf-empty-wide { aspect-ratio: 16 / 9; }
+.pf-issue-menu { max-width: 320px; background: #2b2f45 !important; color: #fff !important; border-color: #4a4f6a !important; }
 .pf-page.is-approved { border-left-color: #00a32a; }
 .pf-page.is-busy { opacity: .85; }
 .pf-page-art img { width: 100%; border-radius: 4px; border: 1px solid #dcdcde; display: block; }
@@ -117,6 +133,26 @@ html, body.pf-body { margin: 0; background: var(--pf-bg); color: var(--pf-ink); 
 .pf-review-edit { background: #fcf9e8; border-color: #dba617; }
 .pf-review-redraw { background: #fcf0f1; border-color: #d63638; }
 details summary { cursor: pointer; margin: 8px 0; font-weight: 600; }
-@media (max-width: 900px) { .pf-page { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .pf-page-grid { grid-template-columns: 1fr; } .pf-top { flex-wrap: wrap; } }
 
 .pf-body textarea.code { font-family: Consolas, Monaco, monospace; font-size: 12px; }
+
+/* People */
+.pf-classes { margin: 6px 0 16px 18px; }
+.pf-invite { background: #fff8e8; border: 1px solid var(--pf-warn); border-radius: var(--pf-radius); padding: 12px 16px; margin: 12px 0; }
+.pf-invite textarea { margin-top: 6px; background: #fff; }
+.pf-people { width: 100%; border-collapse: collapse; }
+.pf-people th { text-align: left; font-size: 13px; color: var(--pf-muted); padding: 6px 8px; border-bottom: 1px solid var(--pf-line); }
+.pf-people td { padding: 8px; border-bottom: 1px solid var(--pf-line); vertical-align: middle; }
+.pf-people-actions { white-space: nowrap; text-align: right; }
+
+/* Login and set-password screens */
+.pf-login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: var(--pf-ink); }
+.pf-login-brand { color: #fff; font-weight: 800; font-size: 28px; margin-bottom: 18px; }
+.pf-login-card { background: #fff; border-radius: 12px; padding: 24px 28px; width: min(400px, 100%); }
+.pf-login-card h1 { margin-top: 0; }
+.pf-login-card label { display: block; font-weight: 600; margin: 12px 0 4px; }
+.pf-login-card input[type=text], .pf-login-card input[type=password] { width: 100%; padding: 9px 10px; }
+.pf-login-card button { margin-top: 18px; width: 100%; justify-content: center; padding: 10px; }
+.pf-login-err { background: #fdecec; border-left: 4px solid var(--pf-bad); padding: 8px 12px; border-radius: 4px; }
+.pf-login-help { color: var(--pf-muted); font-size: 14px; }

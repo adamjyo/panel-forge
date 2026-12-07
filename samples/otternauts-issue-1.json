@@ -1,0 +1,366 @@
+{
+ "title": "The Fish Head Nebula",
+ "number": 1,
+ "lesson": "Never fry what keeps the lights on.",
+ "aspect_ratio": "2:3",
+ "image_size": "2K",
+ "lettering": "in_image",
+ "continuity": 1,
+ "prompt_mode": "starter",
+ "pages": [
+  {
+   "label": "Cover",
+   "kind": "cover",
+   "summary": "Four otters dive belly-first through the Fish Head Nebula with the Pengui trawler and General Rockhop looming behind.",
+   "script": "Create the front cover of an original all-ages comic book: The Otternauts #1, \"The Fish Head Nebula\". One full vertical comic cover, 2:3 portrait, no panels.\n\nART STYLE: hand-drawn cartoon comic illustration, bold slightly sketchy black ink outlines with short hatching strokes, bright saturated colors with soft shading and crisp white highlights, big glossy expressive eyes, dynamic heroic composition. Use any uploaded images as the exact character designs and art style.\n\nSCENE: Four otter astronauts dive belly-first toward the viewer through deep navy space, arms spread wide, in clear round bubble helmets with brass rings and small clamshell-shaped air tanks. They wear the Otternaut uniform: fitted cream jumpsuit, soft high navy collar, navy side panels, brass piping, a padded rounded belly shield in each one's accent color, and a brass clam shell badge on the left chest.\n- Front and center: CAPTAIN CHOWDER, the widest, roundest otter, warm brown fur, heavy furrowed eyebrows, two buck teeth, GOLD belly shield, a fork tucked in his belt, a determined grin.\n- Left: LT. SHELBY SALTWHISKER, slim, very fuzzy round head, chestnut fur, big dark eyes, TEAL belly shield, saluting mid-dive.\n- Right: BOSUN BRICK MUDBOTTOM, the biggest otter, barrel chest, dark umber fur, scar over left eyebrow, gap-toothed grin, RED belly shield.\n- Small, just behind Chowder: PIP, the smallest otter, honey fur, freckles, one ear up, ORANGE belly shield, clutching an oversized glowing net.\nAround them swirl schools of small glowing space fish in magenta, teal and gold, lighting their faces.\nBACKGROUND: a huge glowing nebula shaped like a giant fish head, magenta and teal. Looming out of the dark behind the otters, a giant Pengui trawler ship: a black and white wedge with emerald green armor plating, ice-blue engine glow and enormous frosty nets. On its prow, small but menacing, GENERAL ROCKHOP, a spiky rockhopper penguin with a wild yellow crest bursting from a dented emerald helmet, red eyes, emerald gauntlet raised. Far off in a corner, the Clam Bake: a cream and gold scallop-shell spaceship with orange engine flames.\n\nTITLE TEXT: big bold comic logo across the top reading THE OTTERNAUTS, in chunky rounded letters, gold with a navy outline, with a small clam shell shape dotting the layout. Smaller text under it: #1. Bottom banner: THE FISH HEAD NEBULA. Spell every word exactly as written. No other text.\n\nKEEP the top quarter of the image clear enough for the logo. NEVER: photorealism, 3D render look, anime style, extra limbs, human hands, logos or insignia from other franchises, delta or arrowhead badges, barcodes, publisher logos, price tags, signatures or watermarks.",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "General Rockhop",
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "cover.jpg"
+  },
+  {
+   "label": "Page 0: Deep Space Departure",
+   "kind": "page",
+   "summary": "Extra bridge page drawn before page 1: the Clam Bake sets off on the trans-nebula jump, and the Captain is already hungry.",
+   "script": "Page 0. The Clam Bake: deep space departure. Bridge scene before the jump, in panels.\nThe bridge of the Clam Bake, warm light, grey-blue consoles with glowing yellow lights, deep navy space through the curved windows. Captain Chowder sits in his big scallop-shell chair; Lt. Shelby stands at her navigation console. Outside, the Clam Bake flies off into deep space, engines blazing orange.\nChowder: \"Captain Chowder's locked, Lt. Saltwhisker. Are we ready for the trans-nebula jump?\"\nShelby: \"All systems are green, Captain. Engine room reports 'full shell' ahead.\"\nCaption: \"Space: the final frontier. Where no otter has gone before... at least, not while hungry.\"\nChowder: \"Then let's get going! ...Set course for the nearest space-diner. I feel a calamari-craving coming on.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "The Clam Bake (ship)"
+   ],
+   "extras": [],
+   "art": "page-00.jpg"
+  },
+  {
+   "label": "Page 1: The Fish Head Nebula",
+   "kind": "page",
+   "summary": "Splash page: the Clam Bake flies toward the huge fish-head-shaped nebula in the Tidewater Reach.",
+   "script": "Page 1. Splash page, one large full-page panel.\nThe Clam Bake flies toward a huge glowing nebula shaped like a giant fish head, in magenta, teal and gold, with schools of tiny glowing space fish swirling around it. The ship is small in the lower left, engines blazing orange, so the nebula feels enormous. Stars everywhere.\nTitle lettering across the top: THE OTTERNAUTS\nSmaller title below it: #1 THE FISH HEAD NEBULA\nCaption box, lower right: \"The Tidewater Reach. Past the edge of every known current...\"",
+   "characters": [
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-01.jpg"
+  },
+  {
+   "label": "Page 2: Is it as tasty as it sounds?",
+   "kind": "page",
+   "summary": "The crew arrives at the nebula; Chowder wonders if it is as tasty as it sounds. (Adam's doodle scene.)",
+   "script": "Page 2. Four panels: one wide panel across the top, two square panels in the middle, one wide panel across the bottom.\nPanel 1 (wide): The bridge of the Clam Bake, warm light, curved windows showing the pink fish-shaped nebula outside. Captain Chowder sits in his big scallop-shell chair in the center. Pip, Brick and Reeda are at stations around him.\nPanel 2: Lt. Shelby stands at her navigation console, saluting crisply, holding two scallop shells to her chest with her other paw.\nShelby: \"Captain, we've arrived at the Fish Head Nebula.\"\nPanel 3: Close-up of Captain Chowder leaning forward in his chair, eyebrows down, buck teeth showing, eyes gleaming with hunger.\nChowder: \"Is it as tasty as it sounds?\"\nPanel 4 (wide): Reeda rolls her eyes behind her goggles, Brick grins, Pip presses her face to the window in excitement.\nPip: \"Look at it glow!\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "Dr. Reeda Fernsworth",
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-02.jpg"
+  },
+  {
+   "label": "Page 3: We otter naught",
+   "kind": "page",
+   "summary": "Chowder orders the air fryer; Shelby points out there is no air in space. (Adam's doodle scene.)",
+   "script": "Page 3. Five panels: two panels on top, one wide panel in the middle, two panels on the bottom.\nPanel 1: View through the bridge window: a single glowing space fish drifts past the glass, fins like silk, lighting up the window.\nShelby (off-panel bubble): \"It appears there are many space fish to collect and fry.\"\nPanel 2: Captain Chowder stands up from his chair dramatically, pointing forward, a napkin already tucked into his collar.\nChowder: \"Prepare the Clam Bake!\"\nPanel 3 (wide): Reeda, deadpan, arms crossed.\nReeda: \"We're IN the Clam Bake, Captain.\"\nChowder: \"I meant dinner. Use the air fryer!\"\nPanel 4: Close-up of Shelby, completely serious, one finger raised.\nShelby: \"But sir, there is no air in space...\"\nPanel 5: The whole crew turns to look at Shelby. Brick facepalms.\nShelby: \"...we otter naught.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Bosun Brick Mudbottom",
+    "Dr. Reeda Fernsworth",
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-03.jpg"
+  },
+  {
+   "label": "Page 4: Nets out",
+   "kind": "page",
+   "summary": "The away team suits up in the Splash Lock; Reeda hands Pip a net too big for her.",
+   "script": "Page 4. Four panels: one tall panel on the left, three stacked panels on the right.\nPanel 1 (tall): The Splash Lock, the ship's round airlock. Chowder, Shelby, Pip and Brick put on their clear bubble helmets and clamshell air tanks. Reeda stays behind holding a tablet.\nChowder: \"Nets out, crew! Tonight we feast!\"\nPanel 2: Reeda hands Pip a big glowing net that is clearly too large for her.\nReeda: \"Careful, Pip. We don't know anything about these fish yet.\"\nPanel 3: Pip, beaming, hugs the giant net.\nPip: \"I'm gonna catch the most!\"\nPanel 4: The airlock door irises open onto the glowing nebula. The otters crouch, bellies forward, ready to dive.\nCaption: \"Belly first. Always belly first.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "Dr. Reeda Fernsworth",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-04.jpg"
+  },
+  {
+   "label": "Page 5: FLOMP!",
+   "kind": "page",
+   "summary": "The otters dive belly-first into a sea of glowing fish; Brick does the Float; Chowder nets an appetizer.",
+   "script": "Page 5. One large panel filling the top two-thirds, two small panels across the bottom.\nPanel 1 (large): Spacewalk. Chowder, Shelby, Pip and Brick dive out of the Clam Bake's airlock belly-first in their bubble helmets, arms spread, into a glowing sea of magenta, teal and gold space fish. Pure joy. Speed lines behind them.\nSound effect: \"FLOMP!\"\nPanel 2: Brick floats belly-up in the zero gravity, eyes closed, totally relaxed, fish swimming around him.\nBrick: \"Ahhh. The Float.\"\nPanel 3: Chowder scoops a single fish into his net and licks his lips.\nChowder: \"Appetizer.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-05.jpg"
+  },
+  {
+   "label": "Page 6: Millions of them",
+   "kind": "page",
+   "summary": "Pip scoops up dozens of fish at once and waves off Brick's warning.",
+   "script": "Page 6. Four panels in a 2 by 2 grid.\nPanel 1: Pip swings her huge net through a big school of glowing fish, scooping up dozens at once.\nPip: \"Whoa! There's MILLIONS of them!\"\nPanel 2: Pip's net is bulging and glowing like a lantern, packed with fish. She can barely hold it.\nPanel 3: Brick floats over, a big gentle paw raised.\nBrick: \"Easy, cadet.\"\nPanel 4: Pip waves him off, grinning, already swinging the net again.\nPip: \"Nobody's gonna miss a few hundred!\"",
+   "characters": [
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-06.jpg"
+  },
+  {
+   "label": "Page 7: The fish ARE the light",
+   "kind": "page",
+   "summary": "The nebula dims; Reeda works out that the fish are the light.",
+   "script": "Page 7. Three wide horizontal panels stacked.\nPanel 1: The nebula around the otters begins to dim. The bright magenta and teal glow fades toward grey. The remaining fish dart around in panic.\nShelby: \"Captain... is it getting darker?\"\nPanel 2: Inside the Clam Bake's bridge, Reeda stares at a glowing tablet screen showing a scan of a fish and the nebula, her goggles pulled down over her eyes.\nReeda (over radio): \"Everyone stop! The fish aren't IN the nebula. The fish ARE the light. Take too many and the whole nebula goes dark and cold.\"\nPanel 3: Close-up of Pip in her helmet, looking at her overstuffed, glowing net, eyes wide and guilty.\nPip: \"...Oh no.\"",
+   "characters": [
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Dr. Reeda Fernsworth",
+    "The Clam Bake (ship)",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-07.jpg"
+  },
+  {
+   "label": "Page 8: The trawler",
+   "kind": "page",
+   "summary": "Chowder realises they took too many, and a giant Pengui trawler slides out of the dark.",
+   "script": "Page 8. Two panels: a small panel on top, one huge panel below.\nPanel 1: Chowder, in his helmet, looks at the single fish in his own net. His hungry expression softens into worry.\nChowder: \"Shelby. How many fish did we take?\"\nShelby: \"Too many, sir.\"\nPanel 2 (huge): A giant Pengui trawler ship slides out of the darkness behind the otters: a massive black and white wedge-shaped ship with emerald green armor plating, ice-blue engine trails, and enormous frosty nets hanging open in front of it like a mouth. The tiny otters are silhouetted against it.\nSound effect: \"SHHHHHKKK\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pengui Trooper",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-08.jpg"
+  },
+  {
+   "label": "Page 9: For the Ice!",
+   "kind": "page",
+   "summary": "General Rockhop orders the nebula harvested; little Tobo has doubts.",
+   "script": "Page 9. Four panels: one wide panel on top, two in the middle, one wide on the bottom.\nPanel 1 (wide): The bridge of the Pengui trawler, cold blue light, ice crystals on every surface, rows of Pengui troopers at stations. General Rockhop stands at the front, leaning forward, crest feathers wild.\nRockhop: \"Otters! Picking at OUR nebula like gulls at a garbage barge!\"\nPanel 2: Close-up of Rockhop, red eyes blazing, gauntlet raised in a fist.\nRockhop: \"Lower the ice nets. Harvest it ALL. For the Ice!\"\nPanel 3: Pengui troopers salute in perfect unison.\nTroopers: \"FOR THE ICE!\"\nPanel 4 (wide): At the back of the bridge, little Tobo watches the dimming nebula through a window, looking uneasy, his helmet slipping over one eye.\nTobo (small, thought bubble): \"All of it?\"",
+   "characters": [
+    "General Rockhop",
+    "Pengui Trooper",
+    "Tobo"
+   ],
+   "extras": [],
+   "art": "page-09.jpg"
+  },
+  {
+   "label": "Page 10: New plan",
+   "kind": "page",
+   "summary": "The trawler sweeps up whole schools; Chowder frees his fish and resolves to save them all.",
+   "script": "Page 10. Three panels: one tall panel on the left, two stacked on the right.\nPanel 1 (tall): The trawler's giant nets sweep through the nebula, swallowing whole schools of glowing fish. The nebula darkens more.\nPanel 2: Chowder, floating, holds his one fish. He looks at it, then gently opens his net and lets it swim free.\nChowder: \"Crew. New plan.\"\nPanel 3: Close-up of Chowder, eyebrows down, determined, buck teeth gritted.\nChowder: \"We save the fish. ALL of them.\"",
+   "characters": [
+    "Captain Chowder",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-10.jpg"
+  },
+  {
+   "label": "Page 11: Formation slide",
+   "kind": "page",
+   "summary": "Pengui troopers pour out and slide in V formation; the otters land on the hull to meet them.",
+   "script": "Page 11. Four panels: two on top, one wide on the bottom spanning half the page.\nPanel 1: A hatch opens on the trawler's icy hull. Pengui troopers pour out.\nPanel 2: Pengui troopers drop belly-down onto the hull and slide in a perfect V formation toward the camera, ice-blue frost spraying from under them.\nSound effect: \"SHHHHK SHHHHK SHHHHK\"\nPanel 3 (wide): The four otters land on the trawler's frosty hull, skidding, bellies forward, facing the oncoming wedge of sliding Pengui.\nShelby: \"Formation slide, sir. The Still Ice.\"\nBrick: \"Good. I was hoping they'd come to us.\"",
+   "characters": [
+    "Lt. Shelby Saltwhisker",
+    "Bosun Brick Mudbottom",
+    "Pengui Trooper"
+   ],
+   "extras": [],
+   "art": "page-11.jpg"
+  },
+  {
+   "label": "Page 12: Cannonball",
+   "kind": "page",
+   "summary": "Brick cannonballs into the Pengui, who form a Huddle Fortress and bounce him off.",
+   "script": "Page 12. Four panels: one wide on top, two in the middle, one wide on the bottom.\nPanel 1 (wide): Brick launches himself belly-first in a spinning, tucked cannonball at the oncoming Pengui wedge. Huge speed lines.\nBrick: \"CANNONBALL!\"\nPanel 2: The Pengui instantly snap into a tight ring, backs out, flippers locked: a Huddle Fortress.\nPanel 3: Brick bounces off the huddle like a rubber ball, comically, tumbling backward.\nSound effect: \"BOINNNG!\"\nPanel 4 (wide): Brick lands flat on his back on the icy hull, dazed, little stars and fish circling his helmet.\nBrick: \"...They're good.\"",
+   "characters": [
+    "Bosun Brick Mudbottom",
+    "Pengui Trooper",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-12.jpg"
+  },
+  {
+   "label": "Page 13: We RAFT",
+   "kind": "page",
+   "summary": "The sliding Pengui split the crew apart; Chowder decides they fight together.",
+   "script": "Page 13. Five panels: three small on top, two larger on the bottom.\nPanel 1: Pengui troopers slide past in a blur, knocking Shelby off her feet.\nPanel 2: Another Pengui slides between Chowder and Pip, splitting them apart.\nPanel 3: Pip spins away across the ice, losing her grip on her big net.\nPip: \"Captain!\"\nPanel 4: Shelby, back on her feet, salutes Chowder even mid-battle.\nShelby: \"Sir, they're in formation. We can't break it one at a time.\"\nPanel 5: Chowder, eyes narrowed, thinking hard.\nChowder: \"Then we don't go one at a time. Crew... we RAFT.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Pengui Trooper"
+   ],
+   "extras": [],
+   "art": "page-13.jpg"
+  },
+  {
+   "label": "Page 14: The Raft Wall",
+   "kind": "page",
+   "summary": "The otters link paws in the Raft Wall and scatter the Pengui wedge.",
+   "script": "Page 14. Two panels: one huge panel on top, one wide panel on the bottom.\nPanel 1 (huge): The four otters link paws side by side in a line, bellies out, colored belly shields glowing (gold, teal, orange, red), forming a living wall: the Raft Wall. The sliding Pengui wedge crashes into it and scatters like bowling pins, frost flying everywhere.\nSound effect: \"WHUMP!\"\nPanel 2 (wide): Pengui troopers spin away across the ice in every direction, dizzy.\nShelby: \"Together we don't drift, sir.\"\nChowder: \"Grandmaster Tuck would be proud. And hungry.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pengui Trooper"
+   ],
+   "extras": [],
+   "art": "page-14.jpg"
+  },
+  {
+   "label": "Page 15: Riptide",
+   "kind": "page",
+   "summary": "Brick spins Pip and launches her up to the trawler's net controls.",
+   "script": "Page 15. Four panels in a 2 by 2 grid.\nPanel 1: Brick grabs Pip by both paws.\nBrick: \"Pip. The net controls. Up top.\"\nPip: \"That's so far!\"\nPanel 2: Brick spins in a circle with Pip, faster and faster, a blur of motion lines.\nBrick: \"Riptide. Trust me.\"\nPanel 3: Brick lets go and Pip rockets belly-first through the air toward the top of the trawler, orange belly shield leading, a streak behind her.\nPip: \"WHEEEEE!\"\nPanel 4: Pip lands with a skid on a high deck of the trawler beside a big frosty control panel with a giant lever.",
+   "characters": [
+    "Pip",
+    "Bosun Brick Mudbottom"
+   ],
+   "extras": [],
+   "art": "page-15.jpg"
+  },
+  {
+   "label": "Page 16: Pip meets Tobo",
+   "kind": "page",
+   "summary": "At the lever Pip meets Tobo and shows him the dying nebula.",
+   "script": "Page 16. Four panels: one wide on top, two in the middle, one wide on the bottom.\nPanel 1 (wide): Pip reaches for the lever, and comes face to face with Tobo, who has been guarding it. Both freeze in surprise.\nPanel 2: Close-up of Tobo, nervous, his too-big helmet slipping, flippers raised.\nTobo: \"The General says the Ice needs these fish.\"\nPanel 3: Close-up of Pip, pointing out at the darkening nebula.\nPip: \"Look at it. Without the fish there's no light. Nothing can live there.\"\nPanel 4 (wide): Both small figures look out together at the nebula, now almost grey, a few last fish glowing weakly. The trawler's nets bulge with trapped glowing fish below.",
+   "characters": [
+    "Pip",
+    "Tobo",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-16.jpg"
+  },
+  {
+   "label": "Page 17: KA-CHUNK!",
+   "kind": "page",
+   "summary": "Tobo looks away; Pip pulls the lever and the fish pour out, lighting the nebula again.",
+   "script": "Page 17. Three panels: two small on top, one huge on the bottom.\nPanel 1: Tobo looks at Pip, then at the lever. He slowly turns his back and looks away, pretending not to see.\nTobo: \"I didn't see anything.\"\nPanel 2: Pip pulls the giant lever with all her strength.\nSound effect: \"KA-CHUNK!\"\nPanel 3 (huge): The trawler's huge ice nets swing open and a river of glowing fish pours out into space, swirling magenta, teal and gold. The nebula lights back up, brilliant and colorful again. The otters below cheer.",
+   "characters": [
+    "Pip",
+    "Tobo",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-17.jpg"
+  },
+  {
+   "label": "Page 18: The Float",
+   "kind": "page",
+   "summary": "Rockhop slides at Chowder, who does the Float; Rockhop sails off into space.",
+   "script": "Page 18. Four panels: one wide on top, two in the middle, one wide on the bottom.\nPanel 1 (wide): General Rockhop bursts out onto the hull, furious, crest feathers standing straight up.\nRockhop: \"WHO OPENED MY NETS?!\"\nPanel 2: Rockhop drops belly-down and slides straight at Captain Chowder at high speed, frost spraying.\nPanel 3: Chowder calmly tips backward into the Float, belly-up, and Rockhop slides right under him.\nChowder: \"The Float.\"\nPanel 4 (wide): Rockhop slides off the edge of the hull and tumbles away into space, flailing, then is caught by a tractor beam from his own ship.\nRockhop: \"This isn't over, OTTERS!\"",
+   "characters": [
+    "Captain Chowder",
+    "General Rockhop"
+   ],
+   "extras": [],
+   "art": "page-18.jpg"
+  },
+  {
+   "label": "Page 19: Letting go",
+   "kind": "page",
+   "summary": "The trawler retreats; Pip frees her own catch.",
+   "script": "Page 19. Three panels: one wide on top, two side by side on the bottom.\nPanel 1 (wide): The Pengui trawler retreats into the distance, ice-blue engine trails fading. The nebula glows bright and beautiful again around the four otters floating in space.\nPanel 2: Pip floats back to her own big net, still stuffed with glowing fish, and looks at it sadly.\nPip: \"I was just as bad as them.\"\nPanel 3: Pip opens her net. The fish swirl out around her in a glowing spiral, lighting up her face. She smiles.",
+   "characters": [
+    "Pip",
+    "Pengui Trooper",
+    "Space Fish"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-19.jpg"
+  },
+  {
+   "label": "Page 20: Everyone learns",
+   "kind": "page",
+   "summary": "Back aboard, Pip apologises and Chowder owns that he led with his stomach.",
+   "script": "Page 20. Four panels in a 2 by 2 grid.\nPanel 1: Back aboard the Clam Bake, in the Splash Lock. The otters pull off their bubble helmets, tired and happy. Reeda greets them with a relieved grin.\nReeda: \"Nebula's back to full brightness. Nice work.\"\nPanel 2: Pip, ears down, looks up at Chowder.\nPip: \"Captain, I'm sorry. I took way too many.\"\nPanel 3: Chowder kneels to Pip's height, paw on her shoulder, a bit embarrassed.\nChowder: \"You followed my lead, cadet. And my lead was my stomach.\"\nPanel 4: Brick ruffles Pip's head fur. Shelby nods approvingly.\nBrick: \"Everyone learns.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pip",
+    "Bosun Brick Mudbottom",
+    "Dr. Reeda Fernsworth",
+    "The Clam Bake (ship)"
+   ],
+   "extras": [
+    "Spacewalk"
+   ],
+   "art": "page-20.jpg"
+  },
+  {
+   "label": "Page 21: Clam chowder",
+   "kind": "page",
+   "summary": "Reeda's fixed air fryer makes dinner: clam chowder, for Captain Chowder.",
+   "script": "Page 21. Three panels: one wide on top, two side by side on the bottom.\nPanel 1 (wide): The Clam Bake's cozy galley. Reeda proudly presents her shiny air fryer, which has been converted into a little stove. The crew sits around a round table.\nReeda: \"I fixed the air fryer. It brings its own air now.\"\nPanel 2: Chowder looks into a steaming bowl of creamy soup set in front of him, with a spoon.\nChowder: \"What's this?\"\nPanel 3: Shelby, deadpan, holding the pot.\nShelby: \"Clam chowder, sir. For Captain Chowder.\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Dr. Reeda Fernsworth",
+    "The Clam Bake (ship)"
+   ],
+   "extras": [],
+   "art": "page-21.jpg"
+  },
+  {
+   "label": "Page 22: Never fry what keeps the lights on",
+   "kind": "page",
+   "summary": "Chowder toasts the lesson; far away, Tobo smiles at a single glowing fish.",
+   "script": "Page 22. Three panels: two side by side on top, one large panel on the bottom.\nPanel 1: Chowder takes a big happy slurp, eyes closed, delighted.\nShelby: \"A lesson learned, sir?\"\nPanel 2: Chowder raises his spoon like a toast, grinning with his buck teeth.\nChowder: \"Never fry what keeps the lights on.\"\nPanel 3 (large): Far away, on the dark Pengui trawler, Tobo stands alone at a frosty window looking back at the glowing Fish Head Nebula. A single tiny glowing fish floats on the other side of the glass, face to face with him. He smiles.\nCaption: \"The End... for now.\"\nCaption, lower corner: \"Next issue: SHELL SHOCK\"",
+   "characters": [
+    "Captain Chowder",
+    "Lt. Shelby Saltwhisker",
+    "Pengui Trooper",
+    "Tobo",
+    "Space Fish"
+   ],
+   "extras": [],
+   "art": "page-22.jpg"
+  }
+ ],
+ "notes": "Issue 1 was made by hand in Claude and the Gemini app (December 2026), before Panel Forge existed. Claude wrote the series bible and this script; Nano Banana Pro in the Gemini app drew every page. The full script doc: https://claude.ai/artifact/EZYGHr9Ukib7e6ZgR5Ntop\n\nHow the prompts were used:\n1. Open a new chat in the Gemini app and make sure image creation is using Nano Banana Pro.\n2. Upload your references: your two style images and, once you have them, each character's approved model sheet.\n3. Paste the Session starter prompt once. It teaches Gemini the style and every character. Gemini may reply with a test image or just say it's ready.\n4. Paste one page prompt at a time, in order. Each makes one full comic page.\n5. Fix with short follow-ups (\"keep everything, but make Pip's belly shield orange\"). If characters start drifting after several pages, start a new chat and repeat steps 2 and 3.\n\nLettering: Nano Banana Pro is better at text than most image tools, but it can still misspell words or mix up who says what. The starter prompt has two lettering options. Option A has Gemini letter the bubbles; Option B draws empty bubbles you letter yourself later in a free app such as Canva. Option B gives cleaner, more professional pages. Issue 1 used Option A.\n\nIn Panel Forge, every page here sends the session starter prompt followed by the page prompt, exactly as it was pasted into Gemini. Pages 1 to 4: Arrival. Pages 5 to 11: The catch and the trawler. Pages 12 to 18: Battle on the hull. Pages 19 to 22: Letting go.\nPage 0 (Deep Space Departure) was an extra bridge page drawn in Gemini without a scripted prompt; its prompt here was written afterwards from the finished art.\nKnown problems in the finished art: several pages (8, 10, 12 to 16, 18) have garbled Gemini lettering in places.",
+ "synopsis": "The crew of the Clam Bake reaches the Fish Head Nebula, and Captain Chowder's stomach takes command. Pip overfishes, the nebula starts to go dark (the fish ARE the light), and a Pengui trawler under General Rockhop arrives to harvest it all. The otters link up in the Raft Wall, Brick hurls Pip to the net controls, and young Pengui Tobo looks the other way while she opens the nets. Pip frees her own catch, the crew owns its mistake, and Chowder gets clam chowder. Opens with Adam's doodle scene word for word (pages 2 and 3).",
+ "starter": "We are making pages for an original all-ages comic book series called The Otternauts. I will send one page at a time. For every page, follow these rules exactly and keep every character identical from page to page. Use any uploaded images as the exact character designs and art style.\n\nPAGE FORMAT: one full vertical comic book page (2:3 portrait), with clean white gutters between panels, panel borders in black ink, laid out exactly as I describe.\n\nART STYLE: hand-drawn cartoon comic illustration, bold slightly sketchy black ink outlines with short hatching strokes, bright saturated colors with soft shading and crisp white highlights, big glossy expressive eyes with two highlight dots, friendly expressive faces. Painterly, loose backgrounds. Otters have real otter head shapes: brown fur cap, cream-white muzzle and cheeks, small round ears, large dark nose, long white whiskers, fuzzy tufts, round bellies, about 3 heads tall. Otters wear the Otternaut uniform: fitted cream jumpsuit, soft high navy collar, navy side panels, brass piping on the arms, a padded rounded belly shield in each character's accent color, and a brass clam shell badge on the left chest. For spacewalks they add a clear round bubble helmet with a brass ring and a small clamshell-shaped air tank. Ship interiors are grey-blue consoles with glowing yellow lights. Space is deep navy with magenta and teal nebula glow.\n\nCHARACTERS:\n- CAPTAIN CHOWDER: the widest, roundest otter, warm brown fur, scruffy cheek tufts, heavy furrowed eyebrows, two prominent buck teeth, GOLD belly shield, three star pips around his badge, a fork tucked in his belt. Sits deep in a large scallop-shell captain's chair. Always hungry.\n- LT. SHELBY SALTWHISKER: slim upright otter, very fuzzy round head, chestnut fur, big dark eyes, three long whiskers per side, TEAL belly shield, often holds two scallop shells to her chest or salutes. Dry and dutiful.\n- PIP: the smallest otter, honey fur, freckled muzzle, one ear sticking up, ORANGE belly shield, helmet a little too big. Eager cadet.\n- BOSUN BRICK MUDBOTTOM: the biggest otter, barrel chest, very wide shoulders, short legs, dark umber fur, thick neck ruff, scar over left eyebrow, gap-toothed grin, RED belly shield, rope coiled on one shoulder.\n- DR. REEDA FERNSWORTH: tall lean otter, long tail, grey-brown fur, round brass goggles pushed up on her head, pen behind one ear, VIOLET belly shield, tool belt.\n- GENERAL ROCKHOP: short spiky rockhopper penguin leaning forward, wild yellow crest bursting out of a dented emerald green armored helmet with round ear-guard discs, red eyes, chipped orange beak, emerald shoulder pads and oversized emerald gauntlets, green diamond gem at his collar.\n- TOBO: small round young penguin, grey chick fluff poking out from emerald green armor, helmet a size too big, kind worried eyes.\n- PENGUI TROOPERS: round sturdy penguins, bare white bellies, orange beaks and feet with metal toe claws, emerald green plated helmets with round ear-guard discs, emerald shoulder pads and gauntlets, green diamond gem at the collar. They attack by sliding belly-down with ice-blue frost spraying ahead.\n- THE CLAM BAKE: the otters' ship, a giant cream and gold scallop shell with brass ribs, a round aqua porthole cockpit at the hinge, warm orange engine flames.\n- SPACE FISH: small glowing fish with soft fins like silk, glowing magenta, teal and gold, swimming through space in shimmering schools.\n\nLETTERING, OPTION A: draw speech bubbles and caption boxes with the exact words I give, in clean all-caps comic lettering, spelled exactly as written, with each bubble's tail pointing to the right speaker.\nLETTERING, OPTION B: draw empty white speech bubbles and caption boxes where I mark dialogue, with tails pointing to the right speaker, and no text anywhere.\n\nNEVER: photorealism, 3D render look, anime style, extra limbs, human hands, logos or insignia from other franchises, delta or arrowhead badges, changing a character's colors, helmets of different shapes, signatures or watermarks.\n\nReply \"Ready\" and wait for page 1."
+}

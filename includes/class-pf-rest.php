@@ -1,7 +1,8 @@
 <?php
 /**
  * REST API used by the studio screen. Namespace: panel-forge/v1.
- * Every route needs a logged-in user who can edit posts (settings need manage_options),
+ * Every route needs a logged-in user with a Forge class (PF_Users): studio routes need Creator or up,
+ * people routes Manager or up, settings Owner;
  * plus the standard wp_rest nonce.
  */
 
@@ -14,20 +15,25 @@ class PF_Rest {
 	const NS = 'panel-forge/v1';
 
 	public static function can_edit() {
-		return current_user_can( 'edit_posts' );
+		return PF_Users::can( 'studio' );
 	}
 
 	public static function can_upload() {
-		return current_user_can( 'upload_files' );
+		return PF_Users::can( 'studio' );
+	}
+
+	public static function can_members() {
+		return PF_Users::can( 'members' );
 	}
 
 	public static function can_manage() {
-		return current_user_can( 'manage_options' );
+		return PF_Users::can( 'settings' );
 	}
 
 	public static function register_routes() {
 		$edit   = array( __CLASS__, 'can_edit' );
-		$manage = array( __CLASS__, 'can_manage' );
+		$manage  = array( __CLASS__, 'can_manage' );
+		$members = array( __CLASS__, 'can_members' );
 		$id     = '(?P<id>\d+)';
 		$uid    = '(?P<uid>[a-zA-Z0-9\-]+)';
 
@@ -45,6 +51,10 @@ class PF_Rest {
 			array( '/series/' . $id . '/assist', 'POST', 'series_assist', $edit ),
 			array( '/series/' . $id . '/model-sheet', 'POST', 'series_model_sheet', $edit ),
 			array( '/series/sample', 'POST', 'series_sample', $edit ),
+			array( '/series/' . $id . '/sample-issue', 'POST', 'series_sample_issue', $edit ),
+			array( '/series/' . $id . '/entry-prompt', 'POST', 'series_entry_prompt', $edit ),
+			array( '/series/' . $id . '/preview', 'POST', 'series_preview', $edit ),
+			array( '/series/' . $id . '/sketch', 'POST', 'series_sketch', $edit ),
 
 			array( '/issues', 'GET', 'issues_list', $edit ),
 			array( '/issues', 'POST', 'issue_create', $edit ),
@@ -52,12 +62,22 @@ class PF_Rest {
 			array( '/issues/' . $id, 'POST', 'issue_save', $edit ),
 			array( '/issues/' . $id, 'DELETE', 'issue_delete', $edit ),
 			array( '/issues/' . $id . '/plan', 'POST', 'issue_plan', $edit ),
+			array( '/issues/' . $id . '/story', 'POST', 'issue_story', $edit ),
 			array( '/issues/' . $id . '/pdf', 'POST', 'issue_pdf', $edit ),
 			array( '/issues/' . $id . '/pages/' . $uid . '/prompt', 'GET', 'page_prompt', $edit ),
 			array( '/issues/' . $id . '/pages/' . $uid . '/refine', 'POST', 'page_refine', $edit ),
 			array( '/issues/' . $id . '/pages/' . $uid . '/draw', 'POST', 'page_draw', $edit ),
 			array( '/issues/' . $id . '/pages/' . $uid . '/edit', 'POST', 'page_edit', $edit ),
 			array( '/issues/' . $id . '/pages/' . $uid . '/review', 'POST', 'page_review', $edit ),
+			array( '/issues/' . $id . '/pages/' . $uid . '/idea', 'POST', 'page_idea', $edit ),
+			array( '/issues/' . $id . '/pages/' . $uid . '/attach', 'POST', 'page_attach', $edit ),
+			array( '/issues/' . $id . '/starter-default', 'POST', 'issue_starter_default', $edit ),
+
+			array( '/users', 'GET', array( 'PF_Users', 'rest_list' ), $members ),
+			array( '/users', 'POST', array( 'PF_Users', 'rest_create' ), $members ),
+			array( '/users/' . $id, 'POST', array( 'PF_Users', 'rest_update' ), $members ),
+			array( '/users/' . $id . '/password', 'POST', array( 'PF_Users', 'rest_password' ), $members ),
+			array( '/users/' . $id . '/link', 'POST', array( 'PF_Users', 'rest_link' ), $members ),
 
 			array( '/media', 'GET', 'media_info', $edit ),
 			array( '/media/library', 'GET', 'media_library', $edit ),
@@ -66,7 +86,7 @@ class PF_Rest {
 		foreach ( $routes as $r ) {
 			register_rest_route( self::NS, $r[0], array(
 				'methods'             => $r[1],
-				'callback'            => array( __CLASS__, $r[2] ),
+				'callback'            => is_array( $r[2] ) ? $r[2] : array( __CLASS__, $r[2] ),
 				'permission_callback' => $r[3],
 			) );
 		}
@@ -79,9 +99,6 @@ class PF_Rest {
 		if ( ! $s ) {
 			return new WP_Error( 'pf_not_found', 'Series not found.', array( 'status' => 404 ) );
 		}
-		if ( ! current_user_can( 'edit_post', $s['id'] ) ) {
-			return new WP_Error( 'pf_forbidden', 'You cannot edit this series.', array( 'status' => 403 ) );
-		}
 		return $s;
 	}
 
@@ -89,9 +106,6 @@ class PF_Rest {
 		$i = PF_Store::get_issue( (int) $id );
 		if ( ! $i ) {
 			return new WP_Error( 'pf_not_found', 'Issue not found.', array( 'status' => 404 ) );
-		}
-		if ( ! current_user_can( 'edit_post', $i['id'] ) ) {
-			return new WP_Error( 'pf_forbidden', 'You cannot edit this issue.', array( 'status' => 403 ) );
 		}
 		return $i;
 	}
@@ -104,6 +118,7 @@ class PF_Rest {
 		$ids = array();
 		foreach ( $issue['pages'] as $p ) {
 			$ids[] = $p['current'];
+			$ids[] = $p['sketch'];
 			foreach ( $p['versions'] as $v ) {
 				$ids[] = $v['id'];
 			}
@@ -118,9 +133,11 @@ class PF_Rest {
 			return $series;
 		}
 		$ids = $series['kit']['style_refs'];
+		$ids   = array_merge( $ids, $series['kit']['style_previews'], array( $series['kit']['style_sketch'] ) );
 		foreach ( $series['kit']['characters'] as $c ) {
-			$ids = array_merge( $ids, $c['refs'] );
+			$ids = array_merge( $ids, $c['refs'], $c['previews'], array( $c['sketch'] ) );
 		}
+		$ids = array_filter( $ids );
 		$series['media'] = PF_Images::info_map( $ids );
 		return rest_ensure_response( $series );
 	}
@@ -176,11 +193,15 @@ class PF_Rest {
 	public static function series_sample() {
 		$bible = file_get_contents( PF_DIR . 'samples/otternauts-bible.md' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		$kit   = json_decode( file_get_contents( PF_DIR . 'samples/otternauts-kit.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		return self::series_out( PF_Store::save_series( 0, array(
+		$series = PF_Store::save_series( 0, array(
 			'title' => 'The Otternauts',
 			'bible' => $bible,
 			'kit'   => is_array( $kit ) ? $kit : PF_Store::empty_kit(),
-		) ) );
+		) );
+		if ( ! is_wp_error( $series ) ) {
+			self::import_issue_one( $series );
+		}
+		return self::series_out( $series );
 	}
 
 	public static function series_get( WP_REST_Request $r ) {
@@ -222,16 +243,13 @@ class PF_Rest {
 		// Merge character blocks by name so existing reference images stay attached.
 		$by_name = array();
 		foreach ( $s['kit']['characters'] as $c ) {
-			$by_name[ strtolower( $c['name'] ) ] = $c['refs'];
+			$by_name[ strtolower( $c['name'] ) ] = $c;
 		}
 		$chars = array();
 		foreach ( (array) $res['characters'] as $c ) {
-			$key     = strtolower( $c['name'] );
-			$chars[] = array(
-				'name'  => $c['name'],
-				'block' => $c['block'],
-				'refs'  => isset( $by_name[ $key ] ) ? $by_name[ $key ] : array(),
-			);
+			$key  = strtolower( $c['name'] );
+			$old  = isset( $by_name[ $key ] ) ? $by_name[ $key ] : array( 'refs' => array(), 'idea' => '', 'sketch' => 0, 'previews' => array() );
+			$chars[] = array_merge( $old, array( 'name' => $c['name'], 'block' => $c['block'] ) );
 		}
 		$proposal = array(
 			'bible'          => $res['bible'],
@@ -242,6 +260,9 @@ class PF_Rest {
 				'extra_blocks'   => $res['extra_blocks'],
 				'characters'     => $chars,
 				'style_refs'     => $s['kit']['style_refs'],
+				'style_idea'     => $s['kit']['style_idea'],
+				'style_sketch'   => $s['kit']['style_sketch'],
+				'style_previews' => $s['kit']['style_previews'],
 			) ),
 			'change_summary' => $res['change_summary'],
 		);
@@ -288,11 +309,37 @@ class PF_Rest {
 		if ( is_wp_error( $s ) ) {
 			return $s;
 		}
-		return self::issue_out( PF_Store::save_issue( 0, array(
-			'title'     => isset( $p['title'] ) ? $p['title'] : 'New issue',
+		$data = array(
+			'title'     => isset( $p['title'] ) && '' !== trim( $p['title'] ) ? $p['title'] : 'New issue',
 			'series_id' => $s['id'],
 			'number'    => isset( $p['number'] ) ? (int) $p['number'] : 1,
-		) ) );
+			'synopsis'  => isset( $p['synopsis'] ) ? $p['synopsis'] : '',
+			'plot'      => isset( $p['plot'] ) ? $p['plot'] : '',
+		);
+		// Build it out the same way as the latest issue with a session starter (Issue 1 for the Otternauts).
+		$prev = null;
+		foreach ( array_reverse( PF_Store::list_issues( $s['id'] ) ) as $li ) {
+			if ( $li['starter'] ) {
+				$prev = PF_Store::get_issue( $li['id'] );
+				break;
+			}
+		}
+		if ( $prev ) {
+			foreach ( array( 'starter', 'prompt_mode', 'aspect_ratio', 'image_size', 'lettering', 'continuity' ) as $k ) {
+				$data[ $k ] = $prev[ $k ];
+			}
+			$data['notes'] = 'Built the same way as #' . $prev['number'] . ' ' . $prev['title'] . ': every page sends the session starter prompt, then the page prompt.';
+		} else {
+			$data['starter'] = PF_Prompts::default_starter( $s, PF_Store::clean_issue( array() ) );
+			$data['notes']   = 'Every page sends the session starter prompt (built from the bible\'s prompt kit), then the page prompt.';
+		}
+		if ( ! empty( $p['page_count'] ) ) {
+			$data['pages'] = array( PF_Store::new_page( array( 'label' => 'Cover', 'kind' => 'cover' ) ) );
+			for ( $n = 1; $n <= min( 48, (int) $p['page_count'] ); $n++ ) {
+				$data['pages'][] = PF_Store::new_page( array( 'label' => 'Page ' . $n ) );
+			}
+		}
+		return self::issue_out( PF_Store::save_issue( 0, $data ) );
 	}
 
 	public static function issue_get( WP_REST_Request $r ) {
@@ -306,7 +353,7 @@ class PF_Rest {
 			return $issue;
 		}
 		$p = (array) $r->get_json_params();
-		foreach ( array( 'title', 'number', 'synopsis', 'lesson', 'aspect_ratio', 'image_size', 'lettering', 'continuity' ) as $k ) {
+		foreach ( array( 'title', 'number', 'synopsis', 'lesson', 'aspect_ratio', 'image_size', 'lettering', 'continuity', 'prompt_mode', 'starter', 'notes', 'plot' ) as $k ) {
 			if ( isset( $p[ $k ] ) ) {
 				$issue[ $k ] = $p[ $k ];
 			}
@@ -323,7 +370,7 @@ class PF_Rest {
 				}
 				$uid  = isset( $in['uid'] ) ? $in['uid'] : '';
 				$base = isset( $stored[ $uid ] ) ? $stored[ $uid ] : PF_Store::new_page();
-				foreach ( array( 'label', 'kind', 'summary', 'script', 'characters', 'extras', 'prompt_override', 'approved' ) as $k ) {
+				foreach ( array( 'label', 'kind', 'summary', 'script', 'characters', 'extras', 'prompt_override', 'approved', 'sketch' ) as $k ) {
 					if ( array_key_exists( $k, $in ) ) {
 						$base[ $k ] = $in[ $k ];
 					}
@@ -495,7 +542,7 @@ class PF_Rest {
 
 	private static function store_version( $issue, $series, $page, $img, $prompt, $note ) {
 		$slug = sanitize_title( $series['title'] . '-' . $issue['number'] . '-' . ( $page['label'] ? $page['label'] : 'page' ) );
-		$att  = PF_Images::save_bytes( $img['bytes'], $img['mime'], $slug, $issue['title'] . ' – ' . $page['label'] );
+		$att  = PF_Images::save_bytes( $img['bytes'], $img['mime'], $slug, $issue['title'] . ' – ' . $page['label'], $issue['id'] );
 		if ( is_wp_error( $att ) ) {
 			return $att;
 		}
@@ -560,7 +607,7 @@ class PF_Rest {
 		PF_Claude::extend_time();
 		$series = PF_Store::get_series( $issue['series_id'] );
 		$title  = ( $series ? $series['title'] . ' ' . $issue['number'] . ' - ' : '' ) . $issue['title'];
-		$pdf    = PF_PDF::build( $ids, $title );
+		$pdf    = PF_PDF::build( $ids, $title, $issue['id'] );
 		if ( is_wp_error( $pdf ) ) {
 			return $pdf;
 		}
@@ -617,4 +664,283 @@ class PF_Rest {
 		$ids = array_map( 'intval', explode( ',', (string) $r->get_param( 'ids' ) ) );
 		return rest_ensure_response( PF_Images::info_map( array_filter( $ids ) ) );
 	}
+	/* ---------- Issue 1 sample, ideas, sketches, previews ---------- */
+
+	/** Add Issue 1 (The Fish Head Nebula) to an existing series, with its prompts and finished art. */
+	public static function series_sample_issue( WP_REST_Request $r ) {
+		$s = self::series_or_error( $r['id'] );
+		if ( is_wp_error( $s ) ) {
+			return $s;
+		}
+		// Add the two Issue 1 characters the first bible kit did not have.
+		$kit   = json_decode( file_get_contents( PF_DIR . 'samples/otternauts-kit.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$names = array_map( 'strtolower', wp_list_pluck( $s['kit']['characters'], 'name' ) );
+		$added = false;
+		foreach ( (array) $kit['characters'] as $c ) {
+			if ( in_array( $c['name'], array( 'Tobo', 'Space Fish' ), true ) && ! in_array( strtolower( $c['name'] ), $names, true ) ) {
+				$s['kit']['characters'][] = $c;
+				$added = true;
+			}
+		}
+		if ( $added ) {
+			$s = PF_Store::save_series( $s['id'], $s );
+		}
+		return self::issue_out( self::import_issue_one( $s ) );
+	}
+
+	private static function import_issue_one( array $series ) {
+		PF_Claude::extend_time();
+		$data = json_decode( file_get_contents( PF_DIR . 'samples/otternauts-issue-1.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		if ( ! is_array( $data ) ) {
+			return new WP_Error( 'pf_sample', 'The Issue 1 sample file is missing.', array( 'status' => 500 ) );
+		}
+		$pages = $data['pages'];
+		$data['pages']     = array();
+		$data['series_id'] = $series['id'];
+		$issue = PF_Store::save_issue( 0, $data );
+		if ( is_wp_error( $issue ) ) {
+			return $issue;
+		}
+		foreach ( $pages as $p ) {
+			$art  = isset( $p['art'] ) ? $p['art'] : '';
+			unset( $p['art'] );
+			$page = PF_Store::new_page( $p );
+			$file = PF_DIR . 'samples/issue-1/' . basename( $art );
+			if ( $art && file_exists( $file ) ) {
+				$att = PF_Images::save_bytes( file_get_contents( $file ), 'image/jpeg', sanitize_title( 'otternauts-1-' . $page['label'] ), $issue['title'] . ' – ' . $page['label'], $issue['id'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+				if ( ! is_wp_error( $att ) ) {
+					$page['versions'][] = array(
+						'id'     => $att,
+						'at'     => current_time( 'mysql' ),
+						'prompt' => PF_Prompts::page_prompt( $series, $issue, $page ),
+						'note'   => 'Issue 1 original (Gemini app)',
+					);
+					$page['current']  = $att;
+					$page['approved'] = true;
+				}
+			}
+			$issue['pages'][] = $page;
+		}
+		return PF_Store::save_issue( $issue['id'], $issue );
+	}
+
+	/** Idea box -> prompt box: Claude writes the page prompt from the idea and the sketch. */
+	public static function page_idea( WP_REST_Request $r ) {
+		$issue = self::issue_or_error( $r['id'] );
+		if ( is_wp_error( $issue ) ) {
+			return $issue;
+		}
+		$series = self::series_or_error( $issue['series_id'] );
+		if ( is_wp_error( $series ) ) {
+			return $series;
+		}
+		list( $idx, $page ) = PF_Store::find_page( $issue, $r['uid'] );
+		if ( ! $page ) {
+			return new WP_Error( 'pf_not_found', 'Page not found.', array( 'status' => 404 ) );
+		}
+		$n = 0;
+		for ( $i = 0; $i <= $idx; $i++ ) {
+			if ( 'page' === $issue['pages'][ $i ]['kind'] ) {
+				$n++;
+			}
+		}
+		if ( preg_match( '/^Page\s+(\d+)/i', $page['label'], $m ) ) {
+			$n = (int) $m[1];
+		}
+		$res = PF_Prompts::idea_to_prompt( $series, $issue, $page, $n );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		return self::issue_out( PF_Store::update_page( $issue['id'], $page['uid'], function ( $p ) use ( $res ) {
+			foreach ( array( 'script', 'characters', 'extras' ) as $k ) {
+				$p[ $k ] = $res[ $k ];
+			}
+			if ( '' === trim( $p['summary'] ) ) {
+				$p['summary'] = $res['summary'];
+			}
+			if ( '' === trim( $p['label'] ) || preg_match( '/^(Page\s+\d+|Cover)$/i', trim( $p['label'] ) ) ) {
+				$p['label'] = $res['label'];
+			}
+			$p['prompt_override'] = '';
+			return $p;
+		} ) );
+	}
+
+	/** Upload art (a new version) or a sketch for one page. Multipart: file, role = art|sketch. */
+	public static function page_attach( WP_REST_Request $r ) {
+		$issue = self::issue_or_error( $r['id'] );
+		if ( is_wp_error( $issue ) ) {
+			return $issue;
+		}
+		list( , $page ) = PF_Store::find_page( $issue, $r['uid'] );
+		if ( ! $page ) {
+			return new WP_Error( 'pf_not_found', 'Page not found.', array( 'status' => 404 ) );
+		}
+		$files = $r->get_file_params();
+		if ( empty( $files['file'] ) ) {
+			return new WP_Error( 'pf_upload', 'No file received.', array( 'status' => 400 ) );
+		}
+		$role = 'sketch' === $r->get_param( 'role' ) ? 'sketch' : 'art';
+		$att  = PF_Images::save_upload( $files['file'], $issue['title'] . ' – ' . $page['label'] . ( 'sketch' === $role ? ' (sketch)' : '' ), $issue['id'] );
+		if ( is_wp_error( $att ) ) {
+			return $att;
+		}
+		return self::issue_out( PF_Store::update_page( $issue['id'], $page['uid'], function ( $p ) use ( $att, $role ) {
+			if ( 'sketch' === $role ) {
+				$p['sketch'] = $att;
+				return $p;
+			}
+			$p['versions'][] = array( 'id' => $att, 'at' => current_time( 'mysql' ), 'prompt' => '', 'note' => 'uploaded' );
+			$p['current']    = $att;
+			$p['review']     = null;
+			$p['approved']   = false;
+			return $p;
+		} ) );
+	}
+
+	/** Rebuild the issue's session starter from the series prompt kit. */
+	public static function issue_starter_default( WP_REST_Request $r ) {
+		$issue = self::issue_or_error( $r['id'] );
+		if ( is_wp_error( $issue ) ) {
+			return $issue;
+		}
+		$series = self::series_or_error( $issue['series_id'] );
+		if ( is_wp_error( $series ) ) {
+			return $series;
+		}
+		return rest_ensure_response( array( 'starter' => PF_Prompts::default_starter( $series, $issue ) ) );
+	}
+
+	private static function entry_target( WP_REST_Request $r, array $s ) {
+		$target = 'style' === $r->get_param( 'target' ) ? 'style' : 'char';
+		$index  = (int) $r->get_param( 'index' );
+		if ( 'char' === $target && ! isset( $s['kit']['characters'][ $index ] ) ) {
+			return new WP_Error( 'pf_bad', 'Character not found. Save the bible first.', array( 'status' => 400 ) );
+		}
+		return array( $target, $index );
+	}
+
+	/** Bible idea box -> prompt block. Returns the proposed block; the page puts it in the prompt box. */
+	public static function series_entry_prompt( WP_REST_Request $r ) {
+		$s = self::series_or_error( $r['id'] );
+		if ( is_wp_error( $s ) ) {
+			return $s;
+		}
+		$t = self::entry_target( $r, $s );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$res = PF_Prompts::entry_prompt( $s, $t[0], $t[1] );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		return rest_ensure_response( array( 'block' => $res['block'] ) );
+	}
+
+	/** Generate a preview (character model sheet or style sample) with Nano Banana and keep it on the entry. */
+	public static function series_preview( WP_REST_Request $r ) {
+		$s = self::series_or_error( $r['id'] );
+		if ( is_wp_error( $s ) ) {
+			return $s;
+		}
+		$t = self::entry_target( $r, $s );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		list( $target, $index ) = $t;
+		$kit = $s['kit'];
+		if ( 'style' === $target ) {
+			$refs  = array_merge( $kit['style_sketch'] ? array( $kit['style_sketch'] ) : array(), array_slice( $kit['style_refs'], 0, 3 ) );
+			$name  = 'style';
+			$ratio = '3:2';
+		} else {
+			$c     = $kit['characters'][ $index ];
+			$refs  = array_merge( $c['sketch'] ? array( $c['sketch'] ) : array(), array_slice( $c['refs'], 0, 2 ), array_slice( $kit['style_refs'], 0, 2 ) );
+			$name  = $c['name'];
+			$ratio = '16:9';
+		}
+		$img = PF_Gemini::generate( PF_Prompts::preview_prompt( $kit, $target, $index ), $refs, array( 'aspect_ratio' => $ratio ) );
+		if ( is_wp_error( $img ) ) {
+			return $img;
+		}
+		$att = PF_Images::save_bytes( $img['bytes'], $img['mime'], sanitize_title( $s['title'] . '-' . $name . '-preview' ), $name . ' preview', $s['id'] );
+		if ( is_wp_error( $att ) ) {
+			return $att;
+		}
+		$fresh = PF_Store::get_series( $s['id'] );
+		if ( 'style' === $target ) {
+			$fresh['kit']['style_previews'][] = $att;
+		} elseif ( isset( $fresh['kit']['characters'][ $index ] ) ) {
+			$fresh['kit']['characters'][ $index ]['previews'][] = $att;
+		}
+		return self::series_out( PF_Store::save_series( $s['id'], $fresh ) );
+	}
+
+	/** Upload a sketch for a bible entry. Multipart: file, target = style|char, index. */
+	public static function series_sketch( WP_REST_Request $r ) {
+		$s = self::series_or_error( $r['id'] );
+		if ( is_wp_error( $s ) ) {
+			return $s;
+		}
+		$t = self::entry_target( $r, $s );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$files = $r->get_file_params();
+		if ( empty( $files['file'] ) ) {
+			return new WP_Error( 'pf_upload', 'No file received.', array( 'status' => 400 ) );
+		}
+		$label = 'style' === $t[0] ? 'Style' : $s['kit']['characters'][ $t[1] ]['name'];
+		$att   = PF_Images::save_upload( $files['file'], $label . ' sketch', $s['id'] );
+		if ( is_wp_error( $att ) ) {
+			return $att;
+		}
+		return rest_ensure_response( array( 'attachment' => PF_Images::info( $att ) ) );
+	}
+
+	/** Plotting box -> full story, plus one idea per page in the idea boxes of pages that have no art yet. */
+	public static function issue_story( WP_REST_Request $r ) {
+		$issue = self::issue_or_error( $r['id'] );
+		if ( is_wp_error( $issue ) ) {
+			return $issue;
+		}
+		$series = self::series_or_error( $issue['series_id'] );
+		if ( is_wp_error( $series ) ) {
+			return $series;
+		}
+		$count = max( 1, min( 48, (int) $r->get_param( 'page_count' ) ) );
+		$res   = PF_Prompts::write_story( $series, $issue, $count );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		$fresh = PF_Store::get_issue( $issue['id'] );
+		$fresh['synopsis'] = $res['story'];
+		$fresh['lesson']   = $res['lesson'];
+		if ( ! empty( $res['title'] ) && ( '' === $fresh['title'] || 'New issue' === $fresh['title'] ) ) {
+			$fresh['title'] = $res['title'];
+		}
+		// Fill idea boxes in order: cover first, then story pages. Pages with art keep their ideas.
+		$ideas = array_merge( array( array( 'label' => 'Cover', 'kind' => 'cover', 'idea' => $res['cover_idea'] ) ), array_map( function ( $pi, $n ) {
+			return array( 'label' => 'Page ' . ( $n + 1 ) . ': ' . $pi['title'], 'kind' => 'page', 'idea' => $pi['idea'] );
+		}, $res['pages'], array_keys( $res['pages'] ) ) );
+		$pages = array();
+		$old   = $fresh['pages'];
+		foreach ( $ideas as $i => $idea ) {
+			$p = isset( $old[ $i ] ) ? $old[ $i ] : PF_Store::new_page( array( 'kind' => $idea['kind'] ) );
+			if ( ! $p['versions'] ) {
+				$p['summary'] = $idea['idea'];
+				$p['label']   = $idea['label'];
+				$p['kind']    = $idea['kind'];
+			}
+			$pages[] = $p;
+		}
+		foreach ( array_slice( $old, count( $ideas ) ) as $p ) {
+			if ( $p['versions'] || '' !== trim( $p['script'] ) ) {
+				$pages[] = $p; // Never drop art or written prompts.
+			}
+		}
+		$fresh['pages'] = $pages;
+		return self::issue_out( PF_Store::save_issue( $issue['id'], $fresh ) );
+	}
+
 }
