@@ -8,8 +8,8 @@ See [readme.txt](readme.txt) for setup and the full workflow.
 
 1. Make your changes.
 2. Raise the version in `panel-forge.php` in both places: the `Version:` header and `PF_VERSION`.
-3. Commit, then tag and push: `git tag v0.3.0 && git push origin main v0.3.0`.
+3. Commit and push to `main`.
 
-The Release workflow checks the version, builds `panel-forge.zip`, and publishes a GitHub release with it. Each WordPress site with Panel Forge checks for new releases every 12 hours (or right away with **Panel Forge → Settings → Check for updates now**) and installs them automatically when auto-update is on.
+On every push to `main`, the Release workflow reads the version. If there is no release for it yet, it builds `panel-forge.zip` and publishes release `vX.Y.Z` with it. Pushes that don't change the version publish nothing. Each WordPress site with Panel Forge checks for new releases every 12 hours (or right away with **Panel Forge → Settings → Check for updates now**) and installs them automatically when auto-update is on.
 
 Because this repository is private, each site needs a GitHub fine-grained token with read-only **Contents** access to this repository, saved in Panel Forge → Settings.

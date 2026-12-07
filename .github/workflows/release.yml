@@ -1,10 +1,12 @@
 name: Release
 
-# Push a tag like v0.3.0 (matching "Version:" in panel-forge.php) to publish a release.
-# WordPress sites running Panel Forge pick it up through their normal update checks.
+# Every push to main checks the version in panel-forge.php. If there is no release for that
+# version yet, this builds panel-forge.zip and publishes release vX.Y.Z with it. WordPress sites
+# running Panel Forge then pick it up through their normal update checks.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,27 +17,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the tag matches the plugin version
+      - name: Read the plugin version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           HEADER=$(grep -m1 -E '^ \* Version:' panel-forge.php | awk '{print $3}')
           CONST=$(grep -m1 "PF_VERSION'," panel-forge.php | sed -E "s/.*'([0-9.]+)'.*/\1/")
-          echo "tag=$TAG header=$HEADER constant=$CONST"
-          if [ "$TAG" != "$HEADER" ] || [ "$TAG" != "$CONST" ]; then
-            echo "::error::Tag v$TAG does not match Version ($HEADER) and PF_VERSION ($CONST) in panel-forge.php"
+          if [ "$HEADER" != "$CONST" ]; then
+            echo "::error::Version header ($HEADER) and PF_VERSION ($CONST) in panel-forge.php differ"
             exit 1
+          fi
+          echo "version=$HEADER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$HEADER" > /dev/null 2>&1; then
+            echo "Release v$HEADER already exists; nothing to publish. Raise the version to release."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Lint PHP
         run: for f in panel-forge.php includes/*.php; do php -l "$f"; done
 
       - name: Build panel-forge.zip
+        if: steps.version.outputs.publish == 'true'
         run: |
           mkdir -p build/panel-forge
           cp -r panel-forge.php readme.txt includes assets samples build/panel-forge/
           cd build && zip -qr ../panel-forge.zip panel-forge
 
       - name: Publish the release
+        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" panel-forge.zip --title "Panel Forge $GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" panel-forge.zip \
+            --target "$GITHUB_SHA" \
+            --title "Panel Forge v${{ steps.version.outputs.version }}" \
+            --generate-notes
