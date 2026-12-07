@@ -1,0 +1,56 @@
+.pf-wrap { max-width: 1280px; }
+.pf-intro { font-size: 14px; max-width: 760px; }
+.pf-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 12px 20px 16px; margin: 16px 0; }
+.pf-card h2 { margin-top: 8px; }
+.pf-muted { color: #646970; }
+.pf-notice { position: relative; }
+.pf-notice .button-link { position: absolute; right: 12px; top: 10px; }
+.pf-running { position: sticky; top: 32px; z-index: 20; background: #fcf9e8; border: 1px solid #dba617; border-radius: 4px; padding: 8px 12px; margin: 10px 0; }
+.pf-running .spinner { float: none; margin: 0 6px 0 0; vertical-align: middle; }
+.pf-title { font-size: 22px; font-weight: 600; width: 60%; min-width: 280px; }
+.pf-num { width: 70px; font-size: 22px; }
+.pf-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.pf-row .large-text { flex-basis: 100%; }
+.pf-spacer { flex: 1; }
+.pf-opts label { margin-right: 14px; }
+.pf-issues { margin-left: 18px; list-style: disc; }
+.pf-proposal { border-left: 4px solid #2271b1; padding: 4px 14px; margin-top: 12px; background: #f6f7f7; }
+.pf-proposal pre, .pf-prompt { white-space: pre-wrap; max-height: 420px; overflow: auto; background: #f6f7f7; padding: 10px; border: 1px solid #dcdcde; font-size: 12px; }
+.pf-refs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.pf-refs figure { position: relative; margin: 0; }
+.pf-refs img { width: 96px; height: 96px; object-fit: cover; border: 1px solid #dcdcde; border-radius: 4px; display: block; }
+.pf-refs figcaption { position: absolute; left: 4px; bottom: 4px; background: #2271b1; color: #fff; font-size: 10px; padding: 0 4px; border-radius: 3px; }
+.pf-refs .pf-x, .pf-refs .pf-first { position: absolute; top: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; line-height: 22px; padding: 0; }
+.pf-refs .pf-x { right: 2px; }
+.pf-refs .pf-first { left: 2px; }
+.pf-char { border-top: 1px solid #f0f0f1; padding-top: 8px; margin-top: 8px; }
+.pf-char-name { font-weight: 600; min-width: 260px; }
+.pf-toolbar { position: sticky; top: 32px; z-index: 10; background: #f0f0f1; padding: 10px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pf-page { display: grid; grid-template-columns: 340px 1fr; gap: 18px; background: #fff; border: 1px solid #dcdcde; border-left: 5px solid #dcdcde; border-radius: 6px; padding: 14px; margin: 14px 0; }
+.pf-page.is-approved { border-left-color: #00a32a; }
+.pf-page.is-busy { opacity: .85; }
+.pf-page-art img { width: 100%; border-radius: 4px; border: 1px solid #dcdcde; display: block; }
+.pf-empty { aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(45deg, #f6f7f7, #f6f7f7 10px, #fff 10px, #fff 20px); color: #8c8f94; border: 1px dashed #c3c4c7; border-radius: 4px; }
+.pf-versions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pf-ver { padding: 0; border: 2px solid transparent; border-radius: 3px; background: none; cursor: pointer; }
+.pf-ver img { width: 48px; height: 72px; object-fit: cover; display: block; }
+.pf-ver.is-current { border-color: #2271b1; }
+.pf-label { font-weight: 600; min-width: 260px; }
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.pf-tag { border: 1px solid #c3c4c7; border-radius: 12px; padding: 2px 10px; cursor: pointer; font-size: 12px; background: #fff; }
+.pf-tag input { display: none; }
+.pf-tag.is-on { background: #2271b1; border-color: #2271b1; color: #fff; }
+.pf-tag-extra.is-on { background: #8c5fbf; border-color: #8c5fbf; }
+.pf-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.pf-actions .regular-text { flex: 1; min-width: 260px; }
+.pf-actions .spinner { float: none; margin: 0; }
+.pf-review { border-radius: 4px; padding: 8px 12px; margin: 8px 0; border: 1px solid; }
+.pf-review ul { list-style: disc; margin-left: 18px; }
+.pf-review-approve { background: #edfaef; border-color: #00a32a; }
+.pf-review-edit { background: #fcf9e8; border-color: #dba617; }
+.pf-review-redraw { background: #fcf0f1; border-color: #d63638; }
+details summary { cursor: pointer; margin: 8px 0; font-weight: 600; }
+@media (max-width: 900px) { .pf-page { grid-template-columns: 1fr; } }
+
+.pf-wrap textarea.large-text, .pf-wrap input.large-text { width: 100%; box-sizing: border-box; }
+.pf-wrap textarea.code { font-family: Consolas, Monaco, monospace; font-size: 12px; }

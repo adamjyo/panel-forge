@@ -1,0 +1,54 @@
+{
+ "style_block": "The Otternauts comic style: hand-drawn cartoon illustration, bold slightly sketchy black ink outlines with short hatching strokes, bright saturated colors with soft shading and crisp white highlights, big glossy expressive eyes with two highlight dots, friendly open-mouthed expressions. Painterly loose background with rough dry-brush edges fading into a white border, like a vignette. Otters have real otter head shapes: brown fur cap, cream-white muzzle and cheeks, small round ears, large dark nose, long white whiskers, fuzzy tufts at the edges, round bellies, about 3 heads tall. Otters wear an original Otternaut uniform: fitted cream jumpsuit, soft high navy collar, navy side panels, brass piping on the arms, a padded rounded belly shield panel in the character's accent color, and a brass clam shell badge on the left chest (smooth rounded clam shell with fine curved growth lines, hinge at the bottom). Warm colors for otters.",
+ "extra_blocks": [
+  {
+   "name": "Spacewalk",
+   "text": "Spacewalk gear: clear round bubble helmet with a brass ring, small clamshell-shaped air tank on the back, floating in deep navy space with scattered stars."
+  }
+ ],
+ "scene_template": "Scene: [WHO] [DOING WHAT] [WHERE], [CAMERA: wide shot / medium shot / close-up], [MOOD], comic panel composition with room for a speech bubble at the [top/left].",
+ "avoid_block": "Avoid: photorealism, realistic fur rendering, 3D render look, flat vector art, anime style, extra limbs, human hands, text or lettering in the image, signatures, logos or insignia from other franchises, delta or arrowhead badges, red or gold tunics with black shoulders, changing a character's accent color, helmets of different shapes.",
+ "characters": [
+  {
+   "name": "Captain Chowder",
+   "block": "CAPTAIN CHOWDER: the widest, roundest otter, warm brown fur with scruffy cheek tufts, heavy furrowed eyebrows, two prominent buck teeth, gold belly shield, three star pips around his badge, gold star on his helmet, a fork tucked in his belt, often sitting deep in a large scallop-shell captain's chair.",
+   "refs": []
+  },
+  {
+   "name": "Lt. Shelby Saltwhisker",
+   "block": "LT. SHELBY SALTWHISKER: slim upright otter with a very fuzzy round head, chestnut fur, big dark eyes, three long whiskers on each side, teal belly shield, holds two scallop shells against her chest or gives a crisp salute.",
+   "refs": []
+  },
+  {
+   "name": "Pip",
+   "block": "PIP: the smallest otter, honey-colored fur, freckles on her muzzle, one ear sticking up, a bubble helmet that looks slightly too big, orange belly shield, carrying an oversized net.",
+   "refs": []
+  },
+  {
+   "name": "Bosun Brick Mudbottom",
+   "block": "BOSUN BRICK MUDBOTTOM: the biggest otter, barrel chest and very wide shoulders, short legs, dark umber fur with a thick neck ruff, scar across his left eyebrow, gap-toothed grin, red belly shield, coil of rope over one shoulder.",
+   "refs": []
+  },
+  {
+   "name": "Dr. Reeda Fernsworth",
+   "block": "DR. REEDA FERNSWORTH: tall lean otter with a long tail, grey-brown fur, round brass goggles pushed up on her head, pen behind one ear, violet belly shield, tool belt.",
+   "refs": []
+  },
+  {
+   "name": "General Rockhop",
+   "block": "GENERAL ROCKHOP: short, spiky rockhopper penguin leaning forward aggressively, black and white body, wild yellow crest feathers bursting out of a dented emerald green armored helmet with round ear-guard discs, red eyes, chipped orange beak, scuffed emerald shoulder pads and oversized emerald gauntlets, green diamond gem at his collar.",
+   "refs": []
+  },
+  {
+   "name": "Pengui Trooper",
+   "block": "PENGUI TROOPER: round, sturdy cartoon penguin with a bare white belly, large white eye patches, confident half-smile, bright orange beak and feet with metal-tipped toe claws, emerald green plated armor helmet with round ear-guard discs, emerald shoulder pads, chunky emerald gauntlets on the flippers, armored ankle cuffs, dark collar plate with a green diamond gem at the throat. When attacking: sliding belly-down with ice-blue frost spraying ahead.",
+   "refs": []
+  },
+  {
+   "name": "The Clam Bake (ship)",
+   "block": "THE CLAM BAKE (ship): a spaceship shaped like a giant cream and gold scallop shell with ribbed halves and brass ribs, a round aqua porthole cockpit at the hinge, warm orange engine flames streaming from the back.",
+   "refs": []
+  }
+ ],
+ "style_refs": []
+}
