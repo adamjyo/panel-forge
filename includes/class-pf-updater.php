@@ -5,7 +5,8 @@
  * Each release on github.com/adamjyo/panel-forge carries a panel-forge.zip asset (built by
  * .github/workflows/release.yml when a v* tag is pushed). WordPress learns about a newer release
  * through the normal plugin update check, and installs it automatically when "Auto-update from
- * GitHub" is on. The repository is private, so a GitHub token with read access is needed.
+ * GitHub" is on. The repository is public, so no token is
+ * needed; a token in settings is still used if one is saved (for a private repository).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -65,7 +66,7 @@ class PF_Updater {
 		$code = wp_remote_retrieve_response_code( $res );
 		$json = json_decode( wp_remote_retrieve_body( $res ), true );
 		if ( 200 !== $code || ! is_array( $json ) ) {
-			$msg = ( 404 === $code ) ? 'No release found, or the GitHub token cannot read the private repository.' : 'GitHub returned HTTP ' . $code . '.';
+			$msg = ( 404 === $code ) ? 'No release found on GitHub (or the repository is private and needs a token in settings).' : 'GitHub returned HTTP ' . $code . '.';
 			$err = new WP_Error( 'pf_github', $msg );
 			// Cache failures briefly so a bad token doesn't slow down every admin page.
 			set_site_transient( self::TRANSIENT, array( 'error' => $msg ), HOUR_IN_SECONDS );
@@ -183,7 +184,7 @@ class PF_Updater {
 			file_put_contents( $tmp, wp_remote_retrieve_body( $res ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			return $tmp;
 		}
-		return new WP_Error( 'pf_github_download', 'Could not download the update from GitHub (HTTP ' . $code . '). Check the GitHub token in Panel Forge settings.' );
+		return new WP_Error( 'pf_github_download', 'Could not download the update from GitHub (HTTP ' . $code . '). Try again later, or install the zip from the GitHub release by hand.' );
 	}
 
 	public static function auto_update( $update, $item ) {

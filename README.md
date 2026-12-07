@@ -12,4 +12,4 @@ See [readme.txt](readme.txt) for setup and the full workflow.
 
 On every push to `main`, the Release workflow reads the version. If there is no release for it yet, it builds `panel-forge.zip` and publishes release `vX.Y.Z` with it. Pushes that don't change the version publish nothing. Each WordPress site with Panel Forge checks for new releases every 12 hours (or right away with **Settings → Check for updates now** on the /forge page) and installs them automatically when auto-update is on.
 
-Because this repository is private, each site needs a GitHub fine-grained token with read-only **Contents** access to this repository, saved under Settings on the /forge page.
+The repository is public, so sites update from its releases without a token. (A token field under Settings is kept, optional, in case the repository is made private again.)

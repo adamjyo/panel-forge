@@ -413,8 +413,9 @@
 			'<tr><th>Reference images per page</th><td><input type="number" min="0" max="14" name="max_refs" value="' + esc( s.max_refs ) + '"><p class="description">Character sheets, style art and the previous page are sent with each page, most important first. Gemini accepts up to 14.</p></td></tr>' +
 			'<tr><th>Page address</th><td><code>' + esc( PF.siteUrl ) + '</code><input name="page_path" value="' + esc( s.page_path ) + '"><p class="description">Where this studio lives on your site. Default: forge.</p></td></tr>' +
 			'<tr><th>Updates from GitHub</th><td><label><input type="checkbox" name="auto_update" ' + ( s.auto_update ? 'checked' : '' ) + '> Install new releases of Panel Forge automatically</label>' +
-			'<p><input type="password" name="github_token" class="regular-text" autocomplete="off" placeholder="' + ( s.github_token_set ? 'Token saved (' + esc( s.github_token_hint ) + '). Type to replace, or - to clear.' : 'GitHub token (github_pat_…)' ) + '"></p>' +
-			'<p class="description">The adamjyo/panel-forge repository is private, so WordPress needs a GitHub fine-grained token with read-only Contents access to that one repository. Version installed: ' + esc( PF.version ) + '.</p>' +
+			'<p class="description">Updates come from the public GitHub releases of adamjyo/panel-forge. No token or account is needed. Version installed: ' + esc( PF.version ) + '.</p>' +
+			'<details' + ( s.github_token_set ? ' open' : '' ) + '><summary>GitHub token (optional)</summary><p class="description">Only needed if the repository is ever made private again. Leave empty otherwise.</p>' +
+			'<p><input type="password" name="github_token" class="regular-text" autocomplete="off" placeholder="' + ( s.github_token_set ? 'Token saved (' + esc( s.github_token_hint ) + '). Type to replace, or - to clear.' : 'GitHub token (github_pat_…)' ) + '"></p></details>' +
 			'<p>' + btn( 'update-check', 'Check for updates now' ) + '</p></td></tr>' +
 			'</table><p>' + btn( 'save-settings', 'Save settings', '', 'button-primary' ) + ' ' + btn( 'test-settings', 'Test connections' ) + '</p></form>';
 	}

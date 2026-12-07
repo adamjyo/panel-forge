@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.
@@ -64,7 +64,7 @@ Every Claude call and every image is billed to your own API accounts. A 22-page 
 
 == Updates ==
 
-Panel Forge updates itself from the GitHub releases of adamjyo/panel-forge. In Settings, paste a GitHub fine-grained token that has read-only Contents access to that repository (the repository is private), and leave "Install new releases automatically" ticked. WordPress checks twice a day; "Check for updates now" checks right away.
+Panel Forge updates itself from the GitHub releases of adamjyo/panel-forge. The repository is public, so no token is needed: leave "Install new releases automatically" ticked. WordPress checks twice a day; "Check for updates now" checks right away.
 
 == Data ==
 
