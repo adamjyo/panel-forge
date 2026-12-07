@@ -17,6 +17,10 @@ class PF_Rest {
 		return current_user_can( 'edit_posts' );
 	}
 
+	public static function can_upload() {
+		return current_user_can( 'upload_files' );
+	}
+
 	public static function can_manage() {
 		return current_user_can( 'manage_options' );
 	}
@@ -56,6 +60,8 @@ class PF_Rest {
 			array( '/issues/' . $id . '/pages/' . $uid . '/review', 'POST', 'page_review', $edit ),
 
 			array( '/media', 'GET', 'media_info', $edit ),
+			array( '/media/library', 'GET', 'media_library', $edit ),
+			array( '/media/upload', 'POST', 'media_upload', array( __CLASS__, 'can_upload' ) ),
 		);
 		foreach ( $routes as $r ) {
 			register_rest_route( self::NS, $r[0], array(
@@ -560,6 +566,51 @@ class PF_Rest {
 		}
 		$issue['pdf_id'] = $pdf;
 		return self::issue_out( PF_Store::save_issue( $issue['id'], $issue ) );
+	}
+
+	/** Images in the Media Library, newest first, for the reference picker. */
+	public static function media_library( WP_REST_Request $r ) {
+		$page = max( 1, (int) $r->get_param( 'page' ) );
+		$q    = new WP_Query( array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'post_mime_type' => 'image',
+			'posts_per_page' => 40,
+			'paged'          => $page,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'fields'         => 'ids',
+			's'              => sanitize_text_field( (string) $r->get_param( 'search' ) ),
+		) );
+		$items = array();
+		foreach ( $q->posts as $id ) {
+			$i = PF_Images::info( $id );
+			if ( $i ) {
+				$items[] = $i;
+			}
+		}
+		return rest_ensure_response( array( 'items' => $items, 'pages' => (int) $q->max_num_pages, 'page' => $page ) );
+	}
+
+	/** Upload one image file (multipart field "file") into the Media Library. */
+	public static function media_upload( WP_REST_Request $r ) {
+		$files = $r->get_file_params();
+		if ( empty( $files['file'] ) ) {
+			return new WP_Error( 'pf_bad', 'No file received.', array( 'status' => 400 ) );
+		}
+		$type = wp_check_filetype( $files['file']['name'] );
+		if ( empty( $type['type'] ) || 0 !== strpos( $type['type'], 'image/' ) ) {
+			return new WP_Error( 'pf_bad', 'Only image files can be uploaded here.', array( 'status' => 400 ) );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$_FILES = array( 'file' => $files['file'] ); // phpcs:ignore WordPress.Security.NonceVerification -- REST nonce already checked.
+		$id = media_handle_upload( 'file', 0, array(), array( 'test_form' => false ) );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		return rest_ensure_response( PF_Images::info( $id ) );
 	}
 
 	public static function media_info( WP_REST_Request $r ) {

@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.
@@ -9,13 +9,17 @@ Keep a comic series bible, let Claude write consistent page scripts and image pr
 == Setup ==
 
 1. Plugins → Add New → Upload Plugin → choose panel-forge.zip → Activate.
-2. Panel Forge → Settings:
+2. Go to yoursite.com/forge (log in if asked) → Settings:
    * Anthropic API key (console.anthropic.com → API keys).
    * Google Gemini API key (aistudio.google.com → Get API key; image models need billing turned on).
    * Click "Test connections".
-3. Panel Forge → Studio → "Add The Otternauts (sample bible)" to start from the Otternauts bible and prompt kit, or "New series" for a blank one.
+3. Open yoursite.com/forge (the address can be changed in Settings) → "Add The Otternauts (sample bible)" to start from the Otternauts bible and prompt kit, or "New series" for a blank one.
 
 Keys are stored in the WordPress database (wp_options, not autoloaded), used only on the server, and never sent back to the browser.
+
+== The studio page ==
+
+Everything happens on one standalone page of your site, yoursite.com/forge (any capitalisation works, e.g. /Forge). It doesn't use your theme and isn't listed in menus or search engines. Visitors who aren't logged in are sent to the login screen; Authors and Editors can use the studio, and only Administrators see Settings. Images can be uploaded straight from the page or picked from the Media Library. The old wp-admin menu entry now just opens the page, and [panel_forge] in any post shows a link to it.
 
 == Workflow ==
 

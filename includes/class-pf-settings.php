@@ -25,6 +25,7 @@ class PF_Settings {
 			'max_refs'         => 8,
 			'github_token'     => '',
 			'auto_update'      => 1,
+			'page_path'        => 'forge',
 		);
 	}
 
@@ -67,6 +68,12 @@ class PF_Settings {
 		}
 		if ( isset( $in['claude_effort'] ) && in_array( $in['claude_effort'], array( 'low', 'medium', 'high', 'xhigh', 'max' ), true ) ) {
 			$s['claude_effort'] = $in['claude_effort'];
+		}
+		if ( isset( $in['page_path'] ) ) {
+			$p = trim( preg_replace( '#[^a-zA-Z0-9\-_/]#', '', (string) $in['page_path'] ), '/' );
+			if ( '' !== $p && ! in_array( strtolower( $p ), array( 'wp-admin', 'wp-login.php', 'wp-json' ), true ) ) {
+				$s['page_path'] = $p;
+			}
 		}
 		if ( isset( $in['auto_update'] ) ) {
 			$s['auto_update'] = $in['auto_update'] ? 1 : 0;

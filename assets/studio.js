@@ -87,14 +87,72 @@
 		state.dirty = false;
 		location.hash = hash;
 	}
-	function pickMedia( title, multiple ) {
-		return new Promise( function ( resolve ) {
-			var frame = window.wp.media( { title: title, multiple: multiple, library: { type: 'image' } } );
-			frame.on( 'select', function () {
-				resolve( frame.state().get( 'selection' ).toJSON() );
-			} );
-			frame.open();
+	/* Reference picker: upload new images or choose from the Media Library. */
+	function openPicker( kind, i ) {
+		state.picker = { kind: kind, i: i, items: [], page: 0, pages: 1, selected: {}, loading: false };
+		return loadPickerPage();
+	}
+	function loadPickerPage() {
+		var pk = state.picker;
+		if ( ! pk || pk.loading || pk.page >= pk.pages ) {
+			return Promise.resolve();
+		}
+		pk.loading = true;
+		render();
+		// With plain permalinks the REST root already has a query string (?rest_route=).
+		var sep = PF.root.indexOf( '?' ) >= 0 ? '&' : '?';
+		return call( '/media/library' + sep + 'page=' + ( pk.page + 1 ) ).then( function ( res ) {
+			pk.items = pk.items.concat( res.items );
+			pk.page = res.page;
+			pk.pages = res.pages;
+		} ).catch( function ( e ) {
+			notice( errMsg( e ), 'error' );
+		} ).then( function () {
+			pk.loading = false;
+			render();
 		} );
+	}
+	function uploadFiles( files ) {
+		var pk = state.picker;
+		var list = Array.prototype.slice.call( files );
+		return job( 'upload', 'Uploading ' + list.length + ' image' + ( list.length === 1 ? '' : 's' ), function () {
+			var chain = Promise.resolve();
+			list.forEach( function ( f ) {
+				chain = chain.then( function () {
+					var fd = new FormData();
+					fd.append( 'file', f, f.name );
+					return api( { url: PF.root + '/media/upload', method: 'POST', body: fd } ).then( function ( info ) {
+						if ( pk ) {
+							pk.items.unshift( info );
+							pk.selected[ info.id ] = info;
+						}
+					} );
+				} );
+			} );
+			return chain;
+		} );
+	}
+	function renderPicker() {
+		var pk = state.picker;
+		var n = Object.keys( pk.selected ).length;
+		var h = '<div class="pf-modal-back"><div class="pf-modal" role="dialog" aria-label="Choose reference images">' +
+			'<div class="pf-modal-head"><h2>Choose reference images</h2>' + btn( 'picker-close', '×', 'title="Close"', 'button-link pf-modal-x' ) + '</div>' +
+			( PF.canUpload ? '<p><label class="button button-primary pf-upload">Upload images<input type="file" accept="image/*" multiple data-upload="1"></label> <span class="pf-muted">or pick from your Media Library below.</span></p>' : '' ) +
+			'<div class="pf-grid">';
+		pk.items.forEach( function ( m ) {
+			var on = !! pk.selected[ m.id ];
+			h += '<button type="button" class="pf-pick' + ( on ? ' is-on' : '' ) + '" data-action="picker-toggle" data-id="' + m.id + '" title="' + esc( m.title ) + '"><img src="' + esc( m.thumb ) + '" alt="" loading="lazy"></button>';
+		} );
+		h += '</div>';
+		if ( pk.loading ) {
+			h += '<p><span class="spinner is-active"></span> Loading…</p>';
+		} else if ( pk.page < pk.pages ) {
+			h += '<p>' + btn( 'picker-more', 'Load more' ) + '</p>';
+		} else if ( ! pk.items.length ) {
+			h += '<p class="pf-muted">No images yet. Upload some.</p>';
+		}
+		h += '<div class="pf-modal-foot">' + btn( 'picker-add', n ? 'Add ' + n + ' image' + ( n === 1 ? '' : 's' ) : 'Add', n ? '' : 'disabled', 'button-primary' ) + ' ' + btn( 'picker-close', 'Cancel' ) + '</div></div></div>';
+		return h;
 	}
 	function thumb( media, id ) {
 		var m = media && media[ id ];
@@ -114,7 +172,7 @@
 		var r = route();
 		state.proposal = null;
 		state.openPrompt = {};
-		if ( PF.screen === 'settings' ) {
+		if ( r.view === 'settings' ) {
 			return call( '/settings' ).then( function ( s ) {
 				state.settings = s;
 				render();
@@ -154,7 +212,11 @@
 
 	function render() {
 		var r = route();
-		var html = '';
+		var html = '<header class="pf-top"><a class="pf-brand" href="#/" data-action="go-home">Panel Forge</a><nav>' +
+			'<a href="#/" data-action="go-home"' + ( r.view !== 'settings' ? ' class="is-current"' : '' ) + '>Studio</a>' +
+			( PF.canManage ? '<a href="#/settings"' + ( r.view === 'settings' ? ' class="is-current"' : '' ) + '>Settings</a>' : '' ) +
+			'<a href="' + esc( PF.siteUrl ) + '">' + esc( PF.siteName || 'Site' ) + '</a>' +
+			'<a href="' + esc( PF.logoutUrl ) + '">Log out</a></nav></header><main class="pf-main">';
 		if ( state.notice ) {
 			html += '<div class="notice notice-' + ( state.notice.type === 'error' ? 'error' : 'info' ) + ' pf-notice"><p>' + esc( state.notice.msg ) + '</p>' +
 				btn( 'dismiss-notice', 'Dismiss', '', 'button-link' ) + '</div>';
@@ -165,14 +227,18 @@
 		if ( running.length ) {
 			html += '<div class="pf-running"><span class="spinner is-active"></span> Working: ' + esc( running.join( ' · ' ) ) + '. Drawing a page can take a minute or two.</div>';
 		}
-		if ( PF.screen === 'settings' ) {
-			html += renderSettings();
+		if ( r.view === 'settings' ) {
+			html += PF.canManage ? renderSettings() : '<p>Only site administrators can change settings.</p>';
 		} else if ( r.view === 'series' && state.current ) {
 			html += renderSeries();
 		} else if ( r.view === 'issue' && state.issue && state.current ) {
 			html += renderIssue();
 		} else {
 			html += renderHome();
+		}
+		html += '</main>';
+		if ( state.picker ) {
+			html += renderPicker();
 		}
 		// Keep focus and scroll while re-rendering.
 		var active = document.activeElement;
@@ -196,7 +262,7 @@
 		var h = '<h1 class="wp-heading-inline">Panel Forge</h1> ' + btn( 'new-series', 'New series', '', 'page-title-action' ) +
 			btn( 'sample-series', 'Add The Otternauts (sample bible)', '', 'page-title-action' ) +
 			'<p class="pf-intro">Keep each series bible here, let Claude write the issue and the page prompts, draw pages with Nano Banana using your reference art, review and redraw, then build the PDF.' +
-			( PF.canManage ? ' First time? Add your Anthropic and Gemini API keys in <a href="' + esc( PF.settingsUrl ) + '">Settings</a>.' : '' ) + '</p>';
+			( PF.canManage ? ' First time? Add your Anthropic and Gemini API keys in <a href="#/settings">Settings</a>.' : '' ) + '</p>';
 		if ( ! state.series.length ) {
 			h += '<p>No series yet. Start a new one, or add the Otternauts bible as a starting point.</p>';
 		}
@@ -244,6 +310,7 @@
 			'<tr><th>Gemini endpoint</th><td><select name="gemini_endpoint">' + opt( [ 'interactions', 'generateContent' ], s.gemini_endpoint ) + '</select><p class="description">Interactions is Google\'s current API. Switch to generateContent only if Google support tells you to.</p></td></tr>' +
 			'<tr><th>Default page size</th><td><select name="aspect_ratio">' + opt( PF.aspectRatios, s.aspect_ratio ) + '</select> <select name="image_size">' + opt( [ '1K', '2K', '4K' ], s.image_size ) + '</select><p class="description">2:3 portrait at 2K suits comic pages. 4K costs more.</p></td></tr>' +
 			'<tr><th>Reference images per page</th><td><input type="number" min="0" max="14" name="max_refs" value="' + esc( s.max_refs ) + '"><p class="description">Character sheets, style art and the previous page are sent with each page, most important first. Gemini accepts up to 14.</p></td></tr>' +
+			'<tr><th>Page address</th><td><code>' + esc( PF.siteUrl ) + '</code><input name="page_path" value="' + esc( s.page_path ) + '"><p class="description">Where this studio lives on your site. Default: forge.</p></td></tr>' +
 			'<tr><th>Updates from GitHub</th><td><label><input type="checkbox" name="auto_update" ' + ( s.auto_update ? 'checked' : '' ) + '> Install new releases of Panel Forge automatically</label>' +
 			'<p><input type="password" name="github_token" class="regular-text" autocomplete="off" placeholder="' + ( s.github_token_set ? 'Token saved (' + esc( s.github_token_hint ) + '). Type to replace, or - to clear.' : 'GitHub token (github_pat_…)' ) + '"></p>' +
 			'<p class="description">The adamjyo/panel-forge repository is private, so WordPress needs a GitHub fine-grained token with read-only Contents access to that one repository. Version installed: ' + esc( PF.version ) + '.</p>' +
@@ -664,7 +731,7 @@
 		'save-settings': function () {
 			var form = app.querySelector( '[data-form="settings"]' );
 			var data = {};
-			[ 'anthropic_key', 'github_token', 'claude_model', 'claude_effort', 'gemini_key', 'gemini_model', 'gemini_endpoint', 'aspect_ratio', 'image_size', 'max_refs' ].forEach( function ( k ) {
+			[ 'anthropic_key', 'github_token', 'page_path', 'claude_model', 'claude_effort', 'gemini_key', 'gemini_model', 'gemini_endpoint', 'aspect_ratio', 'image_size', 'max_refs' ].forEach( function ( k ) {
 				data[ k ] = form.elements[ k ].value;
 			} );
 			data.claude_fallbacks = form.elements.claude_fallbacks.checked ? 1 : 0;
@@ -795,20 +862,42 @@
 		'add-ref': function ( el ) {
 			var kind = el.getAttribute( 'data-kind' );
 			var i = el.getAttribute( 'data-i' );
-			return pickMedia( 'Choose reference images', true ).then( function ( sel ) {
-				var s = state.current;
-				var list = kind === 'style' ? s.kit.style_refs : s.kit.characters[ +i ].refs;
-				s.media = s.media || {};
-				sel.forEach( function ( a ) {
-					if ( list.indexOf( a.id ) < 0 ) {
-						list.push( a.id );
-					}
-					var sizes = a.sizes || {};
-					s.media[ a.id ] = { id: a.id, url: a.url, thumb: ( sizes.medium || sizes.thumbnail || a ).url, title: a.title };
-				} );
-				state.dirty = true;
-				render();
+			return openPicker( kind, i );
+		},
+		'picker-close': function () {
+			state.picker = null;
+			render();
+		},
+		'picker-more': function () {
+			return loadPickerPage();
+		},
+		'picker-toggle': function ( el ) {
+			var pk = state.picker;
+			var id = +el.getAttribute( 'data-id' );
+			if ( pk.selected[ id ] ) {
+				delete pk.selected[ id ];
+			} else {
+				pk.selected[ id ] = pk.items.filter( function ( m ) {
+					return m.id === id;
+				} )[ 0 ];
+			}
+			render();
+		},
+		'picker-add': function () {
+			var pk = state.picker;
+			var s = state.current;
+			var list = pk.kind === 'style' ? s.kit.style_refs : s.kit.characters[ +pk.i ].refs;
+			s.media = s.media || {};
+			Object.keys( pk.selected ).forEach( function ( k ) {
+				var a = pk.selected[ k ];
+				if ( list.indexOf( a.id ) < 0 ) {
+					list.push( a.id );
+				}
+				s.media[ a.id ] = a;
 			} );
+			state.picker = null;
+			state.dirty = true;
+			render();
 		},
 		'remove-ref': function ( el ) {
 			var s = state.current;
@@ -1023,6 +1112,12 @@
 	} );
 	app.addEventListener( 'input', onInput );
 	app.addEventListener( 'change', function ( e ) {
+		if ( e.target.getAttribute && e.target.getAttribute( 'data-upload' ) ) {
+			if ( e.target.files && e.target.files.length ) {
+				uploadFiles( e.target.files );
+			}
+			return;
+		}
 		if ( e.target.tagName === 'SELECT' || e.target.type === 'checkbox' ) {
 			onInput( e );
 		}
