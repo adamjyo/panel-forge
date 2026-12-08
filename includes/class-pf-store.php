@@ -344,9 +344,25 @@ class PF_Store {
 				'number'    => is_array( $data ) && isset( $data['number'] ) ? (int) $data['number'] : 0,
 				'pages'     => is_array( $data ) && isset( $data['pages'] ) ? count( (array) $data['pages'] ) : 0,
 				'starter'   => is_array( $data ) && ! empty( $data['starter'] ),
+				'cover'     => self::cover_thumb( $data ),
+				'drawn'     => is_array( $data ) && isset( $data['pages'] ) ? count( array_filter( wp_list_pluck( (array) $data['pages'], 'current' ) ) ) : 0,
 			);
 		}
 		return $out;
+	}
+
+	/** Thumbnail of an issue's first drawn page (the cover, when it has art), for the studio home. */
+	private static function cover_thumb( $data ) {
+		if ( ! is_array( $data ) || empty( $data['pages'] ) ) {
+			return '';
+		}
+		foreach ( (array) $data['pages'] as $p ) {
+			if ( ! empty( $p['current'] ) ) {
+				$src = wp_get_attachment_image_src( (int) $p['current'], 'medium' );
+				return $src ? $src[0] : '';
+			}
+		}
+		return '';
 	}
 
 	public static function save_issue( $id, array $data ) {

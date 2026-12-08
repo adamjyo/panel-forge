@@ -314,8 +314,8 @@
 	}
 
 	function renderHome() {
-		var h = '<h1 class="wp-heading-inline">Panel Forge</h1> ' + btn( 'new-series', 'New series', '', 'page-title-action' ) +
-			btn( 'sample-series', 'Add The Otternauts (bible and Issue 1)', '', 'page-title-action' ) +
+		var h = '<div class="pf-hero"><h1 class="pf-hero-title">Your comic studio</h1><div>' + btn( 'new-series', '+ New series', '', 'page-title-action button-primary' ) +
+			btn( 'sample-series', 'Add The Otternauts (bible and Issue 1)', '', 'page-title-action' ) + '</div></div>' +
 			'<p class="pf-intro">Keep each series bible here, let Claude write the issue and the page prompts, draw pages with Nano Banana using your reference art, review and redraw, then build the PDF.' +
 			( PF.canManage ? ' First time? Add your Anthropic and Gemini API keys in <a href="#/settings">Settings</a>.' : '' ) + '</p>';
 		if ( ! state.series.length ) {
@@ -334,7 +334,8 @@
 			if ( issues.length ) {
 				h += '<ul class="pf-issues">';
 				issues.forEach( function ( i ) {
-					h += '<li><a href="#/issue/' + i.id + '">#' + esc( i.number ) + ' ' + esc( i.title ) + '</a> <span class="pf-muted">' + i.pages + ' pages</span></li>';
+					h += '<li><a href="#/issue/' + i.id + '"><span class="pf-cover">' + ( i.cover ? '<img src="' + esc( i.cover ) + '" alt="" loading="lazy">' : '<span class="pf-cover-num">#' + esc( i.number ) + '</span>' ) + '</span>' +
+						'<span class="pf-issue-name">#' + esc( i.number ) + ' ' + esc( i.title ) + '</span><span class="pf-muted pf-small">' + ( i.drawn || 0 ) + ' of ' + i.pages + ' pages drawn</span></a></li>';
 				} );
 				h += '</ul>';
 			}
@@ -504,7 +505,7 @@
 		h += '<div class="pf-card"><div class="pf-page-head"><h2>Characters, ships and creatures</h2><span class="pf-spacer"></span>' + btn( 'add-char', '+ Add character', '', 'button-primary' ) + ' ' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled' ) + '</div><p class="description">Each entry has a permanent 🔒 code that pages point to. Rename it, or change its short names, and on save the new name replaces the old one everywhere in this series: the bible, prompts, ideas, stories and starters. Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
 		kit.characters.forEach( function ( c, i ) {
 			h += '<div class="pf-entry" id="entry-' + i + '"><div class="pf-page-head"><label class="pf-name-label">Name <input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '" placeholder="Name, e.g. Captain Chowder"></label>' +
-				'<label class="pf-short-label">Short names <input data-bind="char.' + i + '.short" value="' + esc( c.short || '' ) + '" placeholder="e.g. Chowder"></label>' +
+				'<label class="pf-short-label">Short names <input data-bind="char.' + i + '.short" value="' + esc( c.short || '' ) + '" placeholder="Nicknames, comma separated"></label>' +
 				'<span class="pf-code" title="This entry\'s permanent code. Pages point to it, so renaming never leaves a page behind.">' + ( c.id ? '🔒 ' + esc( c.id ) : 'code given on save' ) + '</span><span class="pf-spacer"></span>' +
 				btn( 'remove-char', 'Remove', 'data-i="' + i + '"', 'button-small button-link-delete' ) + '</div>' +
 				entry( 'char', i, {
