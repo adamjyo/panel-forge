@@ -213,8 +213,49 @@ class PF_Rest {
 		if ( is_wp_error( $s ) ) {
 			return $s;
 		}
-		$p = (array) $r->get_json_params();
-		return self::series_out( PF_Store::save_series( $s['id'], array_merge( $s, array_intersect_key( $p, array_flip( array( 'title', 'bible', 'kit' ) ) ) ) ) );
+		$p   = (array) $r->get_json_params();
+		$out = PF_Store::save_series( $s['id'], array_merge( $s, array_intersect_key( $p, array_flip( array( 'title', 'bible', 'kit' ) ) ) ) );
+		if ( ! is_wp_error( $out ) && ! empty( $p['renames'] ) && is_array( $p['renames'] ) ) {
+			self::apply_renames( $s['id'], $p['renames'] );
+		}
+		return self::series_out( $out );
+	}
+
+	/** Carry renamed characters into the series' issues: page tags and the session starter's character lines. */
+	private static function apply_renames( $series_id, array $renames ) {
+		$map = array();
+		foreach ( $renames as $rn ) {
+			$from = isset( $rn['from'] ) ? sanitize_text_field( $rn['from'] ) : '';
+			$to   = isset( $rn['to'] ) ? sanitize_text_field( $rn['to'] ) : '';
+			if ( '' !== $from && '' !== $to && $from !== $to ) {
+				$map[ strtolower( $from ) ] = array( $from, $to );
+			}
+		}
+		if ( ! $map ) {
+			return;
+		}
+		foreach ( PF_Store::list_issues( $series_id ) as $li ) {
+			$issue   = PF_Store::get_issue( $li['id'] );
+			$changed = false;
+			foreach ( $issue['pages'] as $i => $pg ) {
+				foreach ( $pg['characters'] as $k => $name ) {
+					if ( isset( $map[ strtolower( $name ) ] ) ) {
+						$issue['pages'][ $i ]['characters'][ $k ] = $map[ strtolower( $name ) ][1];
+						$changed = true;
+					}
+				}
+			}
+			foreach ( $map as $pair ) {
+				$old = '- ' . strtoupper( $pair[0] ) . ':';
+				if ( false !== strpos( $issue['starter'], $old ) ) {
+					$issue['starter'] = str_replace( $old, '- ' . strtoupper( $pair[1] ) . ':', $issue['starter'] );
+					$changed          = true;
+				}
+			}
+			if ( $changed ) {
+				PF_Store::save_issue( $issue['id'], $issue );
+			}
+		}
 	}
 
 	public static function series_delete( WP_REST_Request $r ) {

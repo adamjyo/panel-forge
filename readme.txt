@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.
@@ -29,6 +29,7 @@ People (Managers and Owners) adds logins without sending any email, like the Son
 
 Bible screen (series)
 * Art style, and every character, ship and creature, has the same layout: a preview on the left with "Generate preview" (Nano Banana draws a model sheet, or a sample panel for the style), and on the right an Idea box, "Load sketch", "Make into prompt" (Claude writes the locked prompt block from your idea and sketch) and the Prompt box. "Use as reference" adds a good preview to the reference art sent with every page.
+* Add, rename and remove characters, ships and creatures right on the page (the list at the top jumps to each one). A rename carries into the pages and session starters that use the old name when you save.
 * Prompt blocks are pasted word for word into every image prompt, which is what keeps characters on model.
 * "Ask Claude to update the bible" proposes changes to the whole bible and kit; nothing changes until you click "Use this".
 

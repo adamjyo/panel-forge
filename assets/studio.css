@@ -156,3 +156,8 @@ details summary { cursor: pointer; margin: 8px 0; font-weight: 600; }
 .pf-login-card button { margin-top: 18px; width: 100%; justify-content: center; padding: 10px; }
 .pf-login-err { background: #fdecec; border-left: 4px solid var(--pf-bad); padding: 8px 12px; border-radius: 4px; }
 .pf-login-help { color: var(--pf-muted); font-size: 14px; }
+
+.pf-name-label { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--pf-muted); flex: 1 1 360px; }
+.pf-name-label .pf-char-name { font-size: 19px; font-weight: 700; color: var(--pf-ink); flex: 1; max-width: 480px; }
+.pf-jump { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pf-entry, #entry-style { scroll-margin-top: 70px; }

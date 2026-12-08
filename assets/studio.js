@@ -201,7 +201,7 @@
 		}
 		if ( r.view === 'series' && r.id ) {
 			return call( '/series/' + r.id ).then( function ( s ) {
-				state.current = s;
+				state.current = markNames( s );
 				render();
 			} ).catch( function ( e ) {
 				notice( errMsg( e ), 'error' );
@@ -212,7 +212,7 @@
 				state.issue = i;
 				return call( '/series/' + i.series_id );
 			} ).then( function ( s ) {
-				state.current = s;
+				state.current = markNames( s );
 				render();
 			} ).catch( function ( e ) {
 				notice( errMsg( e ), 'error' );
@@ -429,6 +429,13 @@
 			'<h1><input class="pf-title" data-bind="series.title" value="' + esc( s.title ) + '"></h1>' +
 			'<p>' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled', 'button-primary' ) + '</p>';
 
+		// Quick list of every entry, to jump to it, plus add.
+		h += '<div class="pf-card pf-jump"><strong>Characters, ships and creatures:</strong> ';
+		kit.characters.forEach( function ( c, i ) {
+			h += '<button type="button" class="pf-tag" data-action="jump" data-to="entry-' + i + '">' + esc( c.name || '(no name)' ) + '</button> ';
+		} );
+		h += btn( 'add-char', '+ Add character', '', 'button-small button-primary' ) + ' <button type="button" class="pf-tag" data-action="jump" data-to="entry-style">Art style</button></div>';
+
 		// Claude assistant.
 		h += '<div class="pf-card"><h2>Ask Claude to update the bible</h2>' +
 			'<p class="description">For example: "Add a new villain, a squid smuggler named Inkwell, with a prompt block", "Pip is a boy now", or after pasting a new bible: "Extract the prompt kit from this bible".</p>' +
@@ -444,7 +451,7 @@
 		h += '</div>';
 
 		// Style entry.
-		h += '<div class="pf-card"><h2>Art style</h2><p class="description">The Style block is pasted word for word into every prompt (and into new issues\' session starter). Type an idea or load a sketch, make it into the prompt, then generate previews. Use a good preview as style reference art for the series.</p>' +
+		h += '<div class="pf-card" id="entry-style"><h2>Art style</h2><p class="description">The Style block is pasted word for word into every prompt (and into new issues\' session starter). Type an idea or load a sketch, make it into the prompt, then generate previews. Use a good preview as style reference art for the series.</p>' +
 			entry( 'style', 0, {
 				idea: kit.style_idea, sketch: kit.style_sketch, block: kit.style_block, previews: kit.style_previews, refs: kit.style_refs,
 				blockBind: 'kit.style_block', ideaBind: 'style.idea', genLabel: 'Generate style preview',
@@ -459,9 +466,9 @@
 			'<h3>Avoid block</h3><textarea rows="3" class="large-text" data-bind="kit.avoid_block">' + esc( kit.avoid_block ) + '</textarea></details></div>';
 
 		// Characters, ships, villains.
-		h += '<div class="pf-card"><h2>Characters, ships and creatures</h2><p class="description">Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
+		h += '<div class="pf-card"><div class="pf-page-head"><h2>Characters, ships and creatures</h2><span class="pf-spacer"></span>' + btn( 'add-char', '+ Add character', '', 'button-primary' ) + ' ' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled' ) + '</div><p class="description">Click a name to rename it; renames carry through to the pages that use it when you save. Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
 		kit.characters.forEach( function ( c, i ) {
-			h += '<div class="pf-entry"><div class="pf-page-head"><h2><input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '"></h2><span class="pf-spacer"></span>' +
+			h += '<div class="pf-entry" id="entry-' + i + '"><div class="pf-page-head"><label class="pf-name-label">Name <input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '" placeholder="Name, e.g. Captain Chowder"></label><span class="pf-spacer"></span>' +
 				btn( 'remove-char', 'Remove', 'data-i="' + i + '"', 'button-small button-link-delete' ) + '</div>' +
 				entry( 'char', i, {
 					idea: c.idea, sketch: c.sketch, block: c.block, previews: c.previews, refs: c.refs,
@@ -843,7 +850,19 @@
 				s.kit.extra_blocks[ +parts[ 1 ] ][ parts[ 2 ] ] = val;
 				break;
 			case 'char':
-				s.kit.characters[ +parts[ 1 ] ][ parts[ 2 ] ] = val;
+				var ch = s.kit.characters[ +parts[ 1 ] ];
+				if ( parts[ 2 ] === 'name' ) {
+					// Keep the block's leading "NAME:" in step with the new name.
+					var oldPrefix = ( ch.name || '' ).toUpperCase() + ':';
+					if ( ch.block && ch.block.indexOf( oldPrefix ) === 0 && ch.name ) {
+						ch.block = val.toUpperCase() + ':' + ch.block.slice( oldPrefix.length );
+						var blockEl = app.querySelector( '[data-bind="char.' + parts[ 1 ] + '.block"]' );
+						if ( blockEl ) {
+							blockEl.value = ch.block;
+						}
+					}
+				}
+				ch[ parts[ 2 ] ] = val;
 				break;
 			case 'issue':
 				state.issue[ parts[ 1 ] ] = parts[ 1 ] === 'number' ? parseInt( val, 10 ) || 0 : ( parts[ 1 ] === 'continuity' ? ( val ? 1 : 0 ) : val );
@@ -892,10 +911,28 @@
 
 	/* ---------------- saving and merging ---------------- */
 
+	/** Remember each entry's saved name, so a rename can be carried into the issues. */
+	function markNames( s ) {
+		( s && s.kit ? s.kit.characters : [] ).forEach( function ( c ) {
+			c._orig = c.name;
+		} );
+		return s;
+	}
+
 	function saveSeries() {
 		var s = state.current;
-		return call( '/series/' + s.id, 'POST', { title: s.title, bible: s.bible, kit: s.kit } ).then( function ( res ) {
-			state.current = res;
+		if ( s.kit.characters.some( function ( c ) {
+			return ! c.name.trim();
+		} ) ) {
+			return Promise.reject( { message: 'Give every character a name before saving.' } );
+		}
+		var renames = s.kit.characters.filter( function ( c ) {
+			return c._orig && c.name.trim() && c._orig !== c.name;
+		} ).map( function ( c ) {
+			return { from: c._orig, to: c.name };
+		} );
+		return call( '/series/' + s.id, 'POST', { title: s.title, bible: s.bible, kit: s.kit, renames: renames } ).then( function ( res ) {
+			state.current = markNames( res );
 			state.dirty = false;
 		} );
 	}
@@ -1268,9 +1305,15 @@
 			render();
 		},
 		'add-char': function () {
-			state.current.kit.characters.push( { name: 'New character', block: '', refs: [], idea: '', sketch: 0, previews: [] } );
+			var list = state.current.kit.characters;
+			list.push( { name: '', block: '', refs: [], idea: '', sketch: 0, previews: [] } );
 			state.dirty = true;
 			render();
+			var inp = app.querySelector( '[data-bind="char.' + ( list.length - 1 ) + '.name"]' );
+			if ( inp ) {
+				inp.scrollIntoView( { block: 'center' } );
+				inp.focus();
+			}
 		},
 		'remove-char': function ( el ) {
 			if ( ! window.confirm( 'Remove this character from the prompt kit?' ) ) {
@@ -1337,6 +1380,16 @@
 			state.dirty = true;
 			render();
 		},
+		jump: function ( el ) {
+			var t = document.getElementById( el.getAttribute( 'data-to' ) );
+			if ( t ) {
+				t.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+				var inp = t.querySelector( '.pf-char-name' );
+				if ( inp ) {
+					inp.focus( { preventScroll: true } );
+				}
+			}
+		},
 		'entry-show': function ( el ) {
 			state.entryShow = state.entryShow || {};
 			state.entryShow[ el.getAttribute( 'data-key' ) ] = +el.getAttribute( 'data-id' );
@@ -1394,7 +1447,7 @@
 				return first.then( function () {
 					return call( '/series/' + state.current.id + '/preview', 'POST', { target: target, index: i } );
 				} ).then( function ( res ) {
-					state.current = res;
+					state.current = markNames( res );
 					state.dirty = false;
 					if ( state.entryShow ) {
 						delete state.entryShow[ key ];
