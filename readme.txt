@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.5.1
+Stable tag: 0.5.2
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.

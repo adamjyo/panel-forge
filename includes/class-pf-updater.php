@@ -194,24 +194,81 @@ class PF_Updater {
 		return $update;
 	}
 
+	/**
+	 * Installed vs latest version, from the cached release info (or a fresh check when $force).
+	 */
+	public static function status( $force = false ) {
+		$info = self::latest( $force );
+		$out  = array(
+			'installed' => PF_VERSION,
+			'checked'   => true,
+		);
+		if ( is_wp_error( $info ) || ! empty( $info['error'] ) ) {
+			$out['error'] = is_wp_error( $info ) ? $info->get_error_message() : $info['error'];
+			return $out;
+		}
+		return $out + array(
+			'latest'    => $info['version'],
+			'available' => version_compare( $info['version'], PF_VERSION, '>' ),
+			'has_zip'   => (bool) $info['package'],
+			'url'       => $info['url'],
+			'published' => $info['published'],
+			'notes'     => $info['notes'],
+		);
+	}
+
 	/** Force a fresh check; used by the settings screen. */
 	public static function check_now() {
 		self::flush();
-		$info = self::latest( true );
+		$out = self::status( true );
 		delete_site_transient( 'update_plugins' );
 		if ( ! function_exists( 'wp_update_plugins' ) ) {
 			require_once ABSPATH . WPINC . '/update.php';
 		}
 		wp_update_plugins();
-		if ( is_wp_error( $info ) ) {
-			return array( 'installed' => PF_VERSION, 'error' => $info->get_error_message() );
+		return $out;
+	}
+
+	/**
+	 * Install the latest release now, from the studio's Update now button. Uses WordPress's own
+	 * plugin upgrader (the same path as Dashboard -> Updates), and leaves the plugin active.
+	 */
+	public static function install_now() {
+		$status = self::check_now();
+		if ( ! empty( $status['error'] ) ) {
+			return new WP_Error( 'pf_update', $status['error'] );
+		}
+		if ( empty( $status['available'] ) ) {
+			return new WP_Error( 'pf_update', 'You already have the latest version (' . PF_VERSION . ').' );
+		}
+		if ( empty( $status['has_zip'] ) ) {
+			return new WP_Error( 'pf_update', 'Version ' . $status['latest'] . ' has no panel-forge.zip yet. The build may still be running; try again in a few minutes.' );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		if ( ! WP_Filesystem() ) {
+			return new WP_Error( 'pf_update', 'WordPress cannot write to the plugins folder on this server without FTP details. Use Dashboard -> Updates instead.' );
+		}
+		$skin     = new WP_Ajax_Upgrader_Skin();
+		$upgrader = new Plugin_Upgrader( $skin );
+		// bulk_upgrade keeps the plugin active, unlike the single-plugin upgrade().
+		$result = $upgrader->bulk_upgrade( array( self::basename() ) );
+		$one    = is_array( $result ) && isset( $result[ self::basename() ] ) ? $result[ self::basename() ] : $result;
+		if ( is_wp_error( $one ) ) {
+			return $one;
+		}
+		if ( $skin->get_errors()->has_errors() ) {
+			return new WP_Error( 'pf_update', $skin->get_error_messages() );
+		}
+		if ( ! $one ) {
+			return new WP_Error( 'pf_update', 'The update did not install. Try Dashboard -> Updates.' );
 		}
 		return array(
-			'installed' => PF_VERSION,
-			'latest'    => $info['version'],
-			'available' => version_compare( $info['version'], PF_VERSION, '>' ),
-			'has_zip'   => (bool) $info['package'],
-			'url'       => $info['url'],
+			'installed' => $status['latest'],
+			'previous'  => PF_VERSION,
+			'updated'   => true,
 		);
 	}
 }

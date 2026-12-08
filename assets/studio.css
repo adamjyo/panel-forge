@@ -271,3 +271,12 @@ html, body.pf-body {
 	.pf-toolbar, .pf-running { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { .button, .spinner { transition: none; animation-duration: 2s; } }
+
+/* Version box in Settings */
+.pf-versions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.pf-ver { display: flex; flex-direction: column; min-width: 150px; padding: 10px 16px; background: var(--pf-card); border: 2.5px solid var(--pf-ink); border-radius: var(--pf-radius); box-shadow: 4px 4px 0 var(--pf-ink); }
+.pf-ver.is-new { background: #ffd23f; }
+.pf-ver-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.pf-ver-num { font-family: var(--pf-display); font-size: 30px; letter-spacing: .03em; line-height: 1.1; }
+.pf-ver-num.is-muted, .pf-ver-num.is-error { font-family: inherit; font-size: 15px; font-weight: 700; padding: 8px 0; }
+.pf-ver-num.is-error { color: #c0392b; }

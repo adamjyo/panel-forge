@@ -424,6 +424,26 @@
 
 	/* ----- settings ----- */
 
+	function renderVersions( u ) {
+		u = u || {};
+		var latest = u.error ? '<span class="pf-ver-num is-error">Couldn\'t check</span>' : ( u.latest ? '<span class="pf-ver-num">' + esc( u.latest ) + '</span>' : '<span class="pf-ver-num is-muted">Not checked yet</span>' );
+		var h = '<div class="pf-versions">' +
+			'<div class="pf-ver"><span class="pf-ver-label">You have</span><span class="pf-ver-num">' + esc( u.installed || PF.version ) + '</span></div>' +
+			'<div class="pf-ver' + ( u.available ? ' is-new' : '' ) + '"><span class="pf-ver-label">Available</span>' + latest + '</div></div>';
+		if ( u.error ) {
+			h += '<p class="description">' + esc( u.error ) + '</p>';
+		} else if ( u.available ) {
+			h += '<p>' + btn( 'update-install', 'Update now to ' + u.latest, '', 'button-primary' ) + ' ' + btn( 'update-check', 'Check again' ) + '</p>' +
+				( u.has_zip ? '' : '<p class="description">The release is still being built. Try again in a few minutes.</p>' ) +
+				( u.url ? '<p class="description"><a href="' + esc( u.url ) + '" target="_blank" rel="noopener">What\'s new in ' + esc( u.latest ) + '</a></p>' : '' );
+		} else if ( u.latest ) {
+			h += '<p class="description">You\'re up to date.</p><p>' + btn( 'update-check', 'Check for updates now' ) + '</p>';
+		} else {
+			h += '<p>' + btn( 'update-check', 'Check for updates now' ) + '</p>';
+		}
+		return h;
+	}
+
 	function renderSettings() {
 		var s = state.settings;
 		if ( ! s ) {
@@ -448,11 +468,12 @@
 			'<tr><th>Default page size</th><td><select name="aspect_ratio">' + opt( PF.aspectRatios, s.aspect_ratio ) + '</select> <select name="image_size">' + opt( [ '1K', '2K', '4K' ], s.image_size ) + '</select><p class="description">2:3 portrait at 2K suits comic pages. 4K costs more.</p></td></tr>' +
 			'<tr><th>Reference images per page</th><td><input type="number" min="0" max="14" name="max_refs" value="' + esc( s.max_refs ) + '"><p class="description">Character sheets, style art and the previous page are sent with each page, most important first. Gemini accepts up to 14.</p></td></tr>' +
 			'<tr><th>Page address</th><td><code>' + esc( PF.siteUrl ) + '</code><input name="page_path" value="' + esc( s.page_path ) + '"><p class="description">Where this studio lives on your site. Default: forge.</p></td></tr>' +
+			'<tr><th>Version</th><td>' + renderVersions( s.update ) + '</td></tr>' +
 			'<tr><th>Updates from GitHub</th><td><label><input type="checkbox" name="auto_update" ' + ( s.auto_update ? 'checked' : '' ) + '> Install new releases of Panel Forge automatically</label>' +
-			'<p class="description">Updates come from the public GitHub releases of adamjyo/panel-forge. No token or account is needed. Version installed: ' + esc( PF.version ) + '.</p>' +
+			'<p class="description">Updates come from the public GitHub releases of adamjyo/panel-forge. No token or account is needed.</p>' +
 			'<details' + ( s.github_token_set ? ' open' : '' ) + '><summary>GitHub token (optional)</summary><p class="description">Only needed if the repository is ever made private again. Leave empty otherwise.</p>' +
 			'<p><input type="password" name="github_token" class="regular-text" autocomplete="off" placeholder="' + ( s.github_token_set ? 'Token saved (' + esc( s.github_token_hint ) + '). Type to replace, or - to clear.' : 'GitHub token (github_pat_…)' ) + '"></p></details>' +
-			'<p>' + btn( 'update-check', 'Check for updates now' ) + '</p></td></tr>' +
+			'</td></tr>' +
 			'</table><p>' + btn( 'save-settings', 'Save settings', '', 'button-primary' ) + ' ' + btn( 'test-settings', 'Test connections' ) + '</p></form>';
 	}
 
@@ -1154,6 +1175,7 @@
 			data.auto_update = form.elements.auto_update.checked ? 1 : 0;
 			return job( 'settings', 'Saving settings', function () {
 				return call( '/settings', 'POST', data ).then( function ( s ) {
+					s.update = s.update || ( state.settings && state.settings.update );
 					state.settings = s;
 					notice( 'Settings saved.' );
 				} );
@@ -1162,14 +1184,23 @@
 		'update-check': function () {
 			return job( 'update', 'Checking GitHub for a new version', function () {
 				return call( '/settings/update-check', 'POST', {} ).then( function ( r ) {
+					if ( state.settings ) {
+						state.settings.update = r;
+					}
 					if ( r.error ) {
 						return notice( 'Update check failed: ' + r.error, 'error' );
 					}
-					if ( r.available ) {
-						notice( 'Version ' + r.latest + ' is available (you have ' + r.installed + '). ' + ( r.has_zip ? 'Install it from Dashboard → Updates, or wait for the automatic update.' : 'The release has no panel-forge.zip yet; the build may still be running.' ) );
-					} else {
-						notice( 'You have the latest version (' + r.installed + ').' );
-					}
+					notice( r.available ? 'Version ' + r.latest + ' is available. You have ' + r.installed + '.' : 'You have the latest version (' + r.installed + ').' );
+				} );
+			} );
+		},
+		'update-install': function () {
+			return job( 'update', 'Installing the new version of Panel Forge', function () {
+				return call( '/settings/update-install', 'POST', {} ).then( function ( r ) {
+					notice( 'Updated to ' + r.installed + '. Reloading…' );
+					setTimeout( function () {
+						window.location.reload();
+					}, 1200 );
 				} );
 			} );
 		},

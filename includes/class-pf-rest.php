@@ -42,6 +42,7 @@ class PF_Rest {
 			array( '/settings', 'POST', 'settings_save', $manage ),
 			array( '/settings/test', 'POST', 'settings_test', $manage ),
 			array( '/settings/update-check', 'POST', 'settings_update_check', $manage ),
+			array( '/settings/update-install', 'POST', 'settings_update_install', $manage ),
 
 			array( '/series', 'GET', 'series_list', $edit ),
 			array( '/series', 'POST', 'series_create', $edit ),
@@ -156,7 +157,9 @@ class PF_Rest {
 	/* ---------- settings ---------- */
 
 	public static function settings_get() {
-		return rest_ensure_response( PF_Settings::public_view() );
+		$out           = PF_Settings::public_view();
+		$out['update'] = PF_Updater::status();
+		return rest_ensure_response( $out );
 	}
 
 	public static function settings_save( WP_REST_Request $r ) {
@@ -174,6 +177,14 @@ class PF_Rest {
 
 	public static function settings_update_check() {
 		return rest_ensure_response( PF_Updater::check_now() );
+	}
+
+	public static function settings_update_install() {
+		$r = PF_Updater::install_now();
+		if ( is_wp_error( $r ) ) {
+			return new WP_Error( $r->get_error_code(), $r->get_error_message(), array( 'status' => 500 ) );
+		}
+		return rest_ensure_response( $r );
 	}
 
 	/* ---------- series ---------- */
