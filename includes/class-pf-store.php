@@ -53,8 +53,73 @@ class PF_Store {
 			'id'    => (int) $id,
 			'title' => $post->post_title,
 			'bible' => (string) get_post_meta( $id, 'pf_bible', true ),
-			'kit'   => self::clean_kit( is_array( $kit ) ? $kit : array() ),
+			'kit'   => self::kit_with_ids( (int) $id, $kit ),
 		);
+	}
+
+	/** Clean a stored kit, giving any entry without a code its permanent code (and saving it). */
+	private static function kit_with_ids( $id, $kit ) {
+		$clean = self::clean_kit( is_array( $kit ) ? $kit : array() );
+		if ( self::ensure_ids( $clean ) ) {
+			update_post_meta( $id, 'pf_kit', wp_slash( $clean ) );
+		}
+		return $clean;
+	}
+
+	/**
+	 * Every character, ship or creature has a permanent code (e.g. pf-k3x9qa). Pages tag entries by
+	 * code, so renaming an entry never leaves a page behind. Returns true if any code was added.
+	 */
+	public static function ensure_ids( array &$kit ) {
+		$added = false;
+		$used  = array();
+		foreach ( $kit['characters'] as $i => $c ) {
+			if ( '' === $c['id'] || isset( $used[ $c['id'] ] ) ) {
+				$kit['characters'][ $i ]['id'] = 'pf-' . strtolower( wp_generate_password( 6, false, false ) );
+				$added = true;
+			}
+			$used[ $kit['characters'][ $i ]['id'] ] = true;
+		}
+		return $added;
+	}
+
+	/** The short names of an entry (comma separated in the kit), e.g. "Chowder". */
+	public static function aliases( array $c ) {
+		return array_values( array_filter( array_map( 'trim', explode( ',', (string) $c['short'] ) ) ) );
+	}
+
+	/** Find the kit entry a tag refers to: by code, full name or short name (any case). */
+	public static function find_entry( array $kit, $tag ) {
+		$t = strtolower( trim( (string) $tag ) );
+		if ( '' === $t ) {
+			return null;
+		}
+		foreach ( $kit['characters'] as $c ) {
+			if ( $t === strtolower( $c['id'] ) || $t === strtolower( $c['name'] ) ) {
+				return $c;
+			}
+		}
+		foreach ( $kit['characters'] as $c ) {
+			foreach ( self::aliases( $c ) as $a ) {
+				if ( $t === strtolower( $a ) ) {
+					return $c;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Turn a page's character tags into codes; names not in the kit stay as written. */
+	public static function tag_ids( array $kit, $tags ) {
+		$out = array();
+		foreach ( (array) $tags as $t ) {
+			$c   = self::find_entry( $kit, $t );
+			$val = $c && $c['id'] ? $c['id'] : sanitize_text_field( $t );
+			if ( '' !== $val && ! in_array( $val, $out, true ) ) {
+				$out[] = $val;
+			}
+		}
+		return $out;
 	}
 
 	public static function list_series() {
@@ -85,7 +150,9 @@ class PF_Store {
 			update_post_meta( $id, 'pf_bible', wp_slash( self::clean_long_text( $data['bible'] ) ) );
 		}
 		if ( isset( $data['kit'] ) && is_array( $data['kit'] ) ) {
-			update_post_meta( $id, 'pf_kit', wp_slash( self::clean_kit( $data['kit'] ) ) );
+			$kit = self::clean_kit( $data['kit'] );
+			self::ensure_ids( $kit );
+			update_post_meta( $id, 'pf_kit', wp_slash( $kit ) );
 		}
 		return self::get_series( $id );
 	}
@@ -134,6 +201,8 @@ class PF_Store {
 				continue;
 			}
 			$out['characters'][] = array(
+				'id'       => isset( $c['id'] ) ? preg_replace( '/[^a-z0-9\-]/', '', strtolower( (string) $c['id'] ) ) : '',
+				'short'    => sanitize_text_field( isset( $c['short'] ) ? $c['short'] : '' ),
 				'name'  => sanitize_text_field( $c['name'] ),
 				'block' => self::clean_long_text( isset( $c['block'] ) ? $c['block'] : '' ),
 				'refs'     => self::clean_ids( isset( $c['refs'] ) ? $c['refs'] : array() ),

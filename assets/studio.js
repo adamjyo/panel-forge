@@ -154,6 +154,27 @@
 		h += '<div class="pf-modal-foot">' + btn( 'picker-add', n ? 'Add ' + n + ' image' + ( n === 1 ? '' : 's' ) : 'Add', n ? '' : 'disabled', 'button-primary' ) + ' ' + btn( 'picker-close', 'Cancel' ) + '</div></div></div>';
 		return h;
 	}
+	/** The bible entry a page tag points at: by permanent code, name or short name. */
+	function entryFor( kit, tag ) {
+		var t = String( tag || '' ).toLowerCase().trim();
+		if ( ! t ) {
+			return null;
+		}
+		var hit = null;
+		kit.characters.forEach( function ( c ) {
+			if ( ! hit && ( ( c.id && c.id === t ) || c.name.toLowerCase() === t ) ) {
+				hit = c;
+			}
+		} );
+		kit.characters.forEach( function ( c ) {
+			( c.short || '' ).split( ',' ).forEach( function ( a ) {
+				if ( ! hit && a.trim() && a.trim().toLowerCase() === t ) {
+					hit = c;
+				}
+			} );
+		} );
+		return hit;
+	}
 	function thumb( media, id ) {
 		var m = media && media[ id ];
 		return m ? m.thumb : '';
@@ -181,6 +202,15 @@
 		state.openPrompt = {};
 		if ( r.view !== 'new-issue' ) {
 			state.newIssue = null;
+		}
+		state.importer = null;
+		if ( r.view === 'new-series' ) {
+			state.kits = {};
+			return loadLists().then( function () {
+				return loadKits( 0 );
+			} ).catch( function ( e ) {
+				notice( errMsg( e ), 'error' );
+			} );
 		}
 		loadLists().then( render ).catch( function () {} );
 		if ( r.view === 'people' ) {
@@ -253,12 +283,17 @@
 			html += renderIssue();
 		} else if ( r.view === 'new-issue' ) {
 			html += renderNewIssue();
+		} else if ( r.view === 'new-series' ) {
+			html += renderNewSeries();
 		} else {
 			html += renderHome();
 		}
 		html += '</main>';
 		if ( state.picker ) {
 			html += renderPicker();
+		}
+		if ( state.importer && r.view === 'series' && state.current ) {
+			html += renderImporter();
 		}
 		// Keep focus and scroll while re-rendering.
 		var active = document.activeElement;
@@ -434,7 +469,7 @@
 		kit.characters.forEach( function ( c, i ) {
 			h += '<button type="button" class="pf-tag" data-action="jump" data-to="entry-' + i + '">' + esc( c.name || '(no name)' ) + '</button> ';
 		} );
-		h += btn( 'add-char', '+ Add character', '', 'button-small button-primary' ) + ' <button type="button" class="pf-tag" data-action="jump" data-to="entry-style">Art style</button></div>';
+		h += btn( 'add-char', '+ Add character', '', 'button-small button-primary' ) + ' ' + btn( 'open-importer', 'Bring from another series', '', 'button-small' ) + ' <button type="button" class="pf-tag" data-action="jump" data-to="entry-style">Art style</button></div>';
 
 		// Claude assistant.
 		h += '<div class="pf-card"><h2>Ask Claude to update the bible</h2>' +
@@ -466,9 +501,11 @@
 			'<h3>Avoid block</h3><textarea rows="3" class="large-text" data-bind="kit.avoid_block">' + esc( kit.avoid_block ) + '</textarea></details></div>';
 
 		// Characters, ships, villains.
-		h += '<div class="pf-card"><div class="pf-page-head"><h2>Characters, ships and creatures</h2><span class="pf-spacer"></span>' + btn( 'add-char', '+ Add character', '', 'button-primary' ) + ' ' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled' ) + '</div><p class="description">Click a name to rename it; renames carry through to the pages that use it when you save. Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
+		h += '<div class="pf-card"><div class="pf-page-head"><h2>Characters, ships and creatures</h2><span class="pf-spacer"></span>' + btn( 'add-char', '+ Add character', '', 'button-primary' ) + ' ' + btn( 'save-series', state.dirty ? 'Save changes' : 'Saved', state.dirty ? '' : 'disabled' ) + '</div><p class="description">Each entry has a permanent 🔒 code that pages point to. Rename it, or change its short names, and on save the new name replaces the old one everywhere in this series: the bible, prompts, ideas, stories and starters. Each entry has an idea box, an optional sketch, and a locked prompt block that is pasted word for word wherever it appears. Generate previews (model sheets) with Nano Banana; "Use as reference" makes a preview part of the reference art sent with every page the entry is on.</p>';
 		kit.characters.forEach( function ( c, i ) {
-			h += '<div class="pf-entry" id="entry-' + i + '"><div class="pf-page-head"><label class="pf-name-label">Name <input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '" placeholder="Name, e.g. Captain Chowder"></label><span class="pf-spacer"></span>' +
+			h += '<div class="pf-entry" id="entry-' + i + '"><div class="pf-page-head"><label class="pf-name-label">Name <input class="pf-char-name" data-bind="char.' + i + '.name" value="' + esc( c.name ) + '" placeholder="Name, e.g. Captain Chowder"></label>' +
+				'<label class="pf-short-label">Short names <input data-bind="char.' + i + '.short" value="' + esc( c.short || '' ) + '" placeholder="e.g. Chowder"></label>' +
+				'<span class="pf-code" title="This entry\'s permanent code. Pages point to it, so renaming never leaves a page behind.">' + ( c.id ? '🔒 ' + esc( c.id ) : 'code given on save' ) + '</span><span class="pf-spacer"></span>' +
 				btn( 'remove-char', 'Remove', 'data-i="' + i + '"', 'button-small button-link-delete' ) + '</div>' +
 				entry( 'char', i, {
 					idea: c.idea, sketch: c.sketch, block: c.block, previews: c.previews, refs: c.refs,
@@ -583,6 +620,76 @@
 		} );
 		h += '<option value="new"' + ( cur === 'new' ? ' selected' : '' ) + '>+ New issue…</option></select>';
 		return h;
+	}
+
+	/* ----- bringing characters across series ----- */
+
+	function loadKits( exclude ) {
+		state.kits = state.kits || {};
+		var need = state.series.filter( function ( s ) {
+			return s.id !== exclude && ! state.kits[ s.id ];
+		} );
+		return Promise.all( need.map( function ( s ) {
+			return call( '/series/' + s.id ).then( function ( full ) {
+				state.kits[ s.id ] = full;
+			} );
+		} ) ).then( render );
+	}
+
+	/** Checkbox list of every other series' characters. sel: { seriesId: { code: true } }. */
+	function importList( exclude, sel ) {
+		var others = state.series.filter( function ( s ) {
+			return s.id !== exclude;
+		} );
+		if ( ! others.length ) {
+			return '<p class="pf-muted">There are no other series to bring characters from yet.</p>';
+		}
+		var h = '';
+		others.forEach( function ( s ) {
+			var full = state.kits && state.kits[ s.id ];
+			h += '<div class="pf-import-series"><strong>' + esc( s.title ) + '</strong> <span class="pf-muted pf-small">#' + s.id + '</span><div class="pf-tags">';
+			if ( ! full ) {
+				h += '<span class="spinner is-active"></span>';
+			} else if ( ! full.kit.characters.length ) {
+				h += '<span class="pf-muted">No characters.</span>';
+			} else {
+				full.kit.characters.forEach( function ( c ) {
+					var on = sel[ s.id ] && sel[ s.id ][ c.id ];
+					var img = c.refs[ 0 ] || c.previews[ c.previews.length - 1 ];
+					h += '<label class="pf-tag pf-import-tag' + ( on ? ' is-on' : '' ) + '">' + ( img && full.media[ img ] ? '<img src="' + esc( full.media[ img ].thumb ) + '" alt="">' : '' ) +
+						'<input type="checkbox" data-import="' + s.id + '" value="' + esc( c.id ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( c.name ) + '</label>';
+				} );
+			}
+			h += '</div></div>';
+		} );
+		return h;
+	}
+
+	function importPayload( sel ) {
+		return Object.keys( sel ).map( function ( sid ) {
+			return { from: +sid, ids: Object.keys( sel[ sid ] ).filter( function ( k ) {
+				return sel[ sid ][ k ];
+			} ) };
+		} ).filter( function ( x ) {
+			return x.ids.length;
+		} );
+	}
+
+	function renderNewSeries() {
+		var f = state.newSeries = state.newSeries || { title: '', sel: {} };
+		return '<h1>New series</h1><div class="pf-card">' +
+			'<p><input class="large-text pf-title" data-bind="ns.title" placeholder="Series title" value="' + esc( f.title ) + '"></p>' +
+			'<h3>Bring characters from another series (optional)</h3><p class="description">Each one is copied with its prompt, short names, sketch, previews and reference art, and gets its own new 🔒 code here, so changing it in one series won\'t change the other.</p>' +
+			importList( 0, f.sel ) +
+			'<p>' + btn( 'create-series', 'Create series', anyBusy() ? 'disabled' : '', 'button-primary' ) + '</p></div>';
+	}
+
+	function renderImporter() {
+		return '<div class="pf-modal-back"><div class="pf-modal" role="dialog" aria-label="Bring characters from another series">' +
+			'<div class="pf-modal-head"><h2>Bring characters from another series</h2>' + btn( 'importer-close', '×', 'title="Close"', 'button-link pf-modal-x' ) + '</div>' +
+			'<p class="description">Copies come with their prompt, short names, sketch, previews and reference art, and get their own new 🔒 code in this series. Names already here are skipped.</p>' +
+			importList( state.current.id, state.importer.sel ) +
+			'<div class="pf-modal-foot">' + btn( 'importer-go', 'Bring them in', importPayload( state.importer.sel ).length ? '' : 'disabled', 'button-primary' ) + ' ' + btn( 'importer-close', 'Cancel' ) + '</div></div></div>';
 	}
 
 	function renderNewIssue() {
@@ -744,9 +851,9 @@
 		h += '<div class="pf-tags">';
 		kit.characters.forEach( function ( c ) {
 			var on = p.characters.some( function ( x ) {
-				return x.toLowerCase() === c.name.toLowerCase();
+				return entryFor( kit, x ) === c;
 			} );
-			h += '<label class="pf-tag' + ( on ? ' is-on' : '' ) + '"><input type="checkbox" data-bind="pagechar.' + u + '" value="' + esc( c.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( c.name ) + '</label>';
+			h += '<label class="pf-tag' + ( on ? ' is-on' : '' ) + '" title="Code ' + esc( c.id ) + '"><input type="checkbox" data-bind="pagechar.' + u + '" value="' + esc( c.id || c.name ) + '"' + ( on ? ' checked' : '' ) + '> ' + esc( c.name ) + '</label>';
 		} );
 		kit.extra_blocks.forEach( function ( b ) {
 			var on = p.extras.indexOf( b.name ) >= 0;
@@ -830,6 +937,9 @@
 			case 'assist':
 				state.assist = val;
 				return;
+			case 'ns':
+				state.newSeries[ parts[ 1 ] ] = val;
+				return;
 			case 'ni':
 				state.newIssue[ parts[ 1 ] ] = val;
 				if ( parts[ 1 ] === 'series_id' ) {
@@ -888,8 +998,10 @@
 			case 'pageextra':
 				var pg = findPage( parts[ 1 ] );
 				var listKey = parts[ 0 ] === 'pagechar' ? 'characters' : 'extras';
+				var kitNow = state.current.kit;
+				var picked = listKey === 'characters' ? entryFor( kitNow, el.value ) : null;
 				var list = pg[ listKey ].filter( function ( x ) {
-					return x.toLowerCase() !== el.value.toLowerCase();
+					return picked ? entryFor( kitNow, x ) !== picked : x.toLowerCase() !== el.value.toLowerCase();
 				} );
 				if ( el.checked ) {
 					list.push( el.value );
@@ -926,12 +1038,7 @@
 		} ) ) {
 			return Promise.reject( { message: 'Give every character a name before saving.' } );
 		}
-		var renames = s.kit.characters.filter( function ( c ) {
-			return c._orig && c.name.trim() && c._orig !== c.name;
-		} ).map( function ( c ) {
-			return { from: c._orig, to: c.name };
-		} );
-		return call( '/series/' + s.id, 'POST', { title: s.title, bible: s.bible, kit: s.kit, renames: renames } ).then( function ( res ) {
+		return call( '/series/' + s.id, 'POST', { title: s.title, bible: s.bible, kit: s.kit } ).then( function ( res ) {
 			state.current = markNames( res );
 			state.dirty = false;
 		} );
@@ -1153,12 +1260,44 @@
 			} );
 		},
 		'new-series': function () {
-			var title = window.prompt( 'Series title' );
-			if ( ! title ) {
-				return;
+			state.newSeries = null;
+			go( '#/new-series' );
+		},
+		'create-series': function () {
+			var f = state.newSeries;
+			if ( ! f.title.trim() ) {
+				return notice( 'Give the series a title.', 'error' );
 			}
-			return call( '/series', 'POST', { title: title } ).then( function ( s ) {
-				go( '#/series/' + s.id );
+			return job( 'create', 'Creating the series', function () {
+				return call( '/series', 'POST', { title: f.title, import: importPayload( f.sel ) } ).then( function ( s ) {
+					state.newSeries = null;
+					state.kits = {};
+					location.hash = '#/series/' + s.id;
+				} );
+			} );
+		},
+		'open-importer': function () {
+			state.importer = { sel: {} };
+			state.kits = {};
+			render();
+			return loadKits( state.current.id );
+		},
+		'importer-close': function () {
+			state.importer = null;
+			render();
+		},
+		'importer-go': function () {
+			var payload = importPayload( state.importer.sel );
+			return job( 'import', 'Bringing characters in', function () {
+				var first = state.dirty ? saveSeries() : Promise.resolve();
+				return first.then( function () {
+					return call( '/series/' + state.current.id + '/import-characters', 'POST', { import: payload } );
+				} ).then( function ( res ) {
+					var skipped = res.skipped || [];
+					state.current = markNames( res );
+					state.importer = null;
+					notice( 'Characters added.' + ( skipped.length ? ' Skipped (already here): ' + skipped.join( ', ' ) + '.' : '' ) );
+				} );
 			} );
 		},
 		'sample-series': function () {
@@ -1759,6 +1898,13 @@
 	app.addEventListener( 'change', function ( e ) {
 		if ( e.target.getAttribute && e.target.getAttribute( 'data-file' ) ) {
 			return onFile( e.target );
+		}
+		if ( e.target.getAttribute && e.target.getAttribute( 'data-import' ) ) {
+			var sid = e.target.getAttribute( 'data-import' );
+			var sel = state.importer ? state.importer.sel : state.newSeries.sel;
+			sel[ sid ] = sel[ sid ] || {};
+			sel[ sid ][ e.target.value ] = e.target.checked;
+			return render();
 		}
 		if ( e.target.getAttribute && e.target.getAttribute( 'data-issue-menu' ) ) {
 			var v = e.target.value;

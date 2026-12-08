@@ -160,11 +160,10 @@ class PF_Prompts {
 	/** Kit characters named on the page (case-insensitive, also matching the first word). */
 	public static function page_characters( array $kit, array $page ) {
 		$out = array();
-		foreach ( $kit['characters'] as $c ) {
-			foreach ( $page['characters'] as $want ) {
-				if ( 0 === strcasecmp( trim( $want ), $c['name'] ) ) {
-					$out[ $c['name'] ] = $c;
-				}
+		foreach ( $page['characters'] as $want ) {
+			$c = PF_Store::find_entry( $kit, $want );
+			if ( $c ) {
+				$out[ $c['id'] ? $c['id'] : $c['name'] ] = $c;
 			}
 		}
 		return array_values( $out );
@@ -216,7 +215,10 @@ class PF_Prompts {
 
 	public static function bible_context( array $series ) {
 		$kit   = $series['kit'];
-		$names = wp_list_pluck( $kit['characters'], 'name' );
+		$names = array_map( function ( $c ) {
+			$a = PF_Store::aliases( $c );
+			return $c['name'] . ( $a ? ' (also called ' . implode( ', ', $a ) . ')' : '' );
+		}, $kit['characters'] );
 		$extra = wp_list_pluck( $kit['extra_blocks'], 'name' );
 		$ctx   = "<series_bible title=\"" . esc_attr( $series['title'] ) . "\">\n" . $series['bible'] . "\n</series_bible>\n\n";
 		$ctx  .= "<prompt_kit>\n";

@@ -52,6 +52,7 @@ class PF_Rest {
 			array( '/series/' . $id . '/model-sheet', 'POST', 'series_model_sheet', $edit ),
 			array( '/series/sample', 'POST', 'series_sample', $edit ),
 			array( '/series/' . $id . '/sample-issue', 'POST', 'series_sample_issue', $edit ),
+			array( '/series/' . $id . '/import-characters', 'POST', 'series_import_characters', $edit ),
 			array( '/series/' . $id . '/entry-prompt', 'POST', 'series_entry_prompt', $edit ),
 			array( '/series/' . $id . '/preview', 'POST', 'series_preview', $edit ),
 			array( '/series/' . $id . '/sketch', 'POST', 'series_sketch', $edit ),
@@ -183,11 +184,15 @@ class PF_Rest {
 
 	public static function series_create( WP_REST_Request $r ) {
 		$p = (array) $r->get_json_params();
-		return self::series_out( PF_Store::save_series( 0, array(
+		$s = PF_Store::save_series( 0, array(
 			'title' => isset( $p['title'] ) ? $p['title'] : 'New series',
 			'bible' => isset( $p['bible'] ) ? $p['bible'] : '',
 			'kit'   => PF_Store::empty_kit(),
-		) ) );
+		) );
+		if ( ! is_wp_error( $s ) && ! empty( $p['import'] ) && is_array( $p['import'] ) ) {
+			$s = self::import_characters( $s, $p['import'] );
+		}
+		return self::series_out( $s );
 	}
 
 	public static function series_sample() {
@@ -213,46 +218,101 @@ class PF_Rest {
 		if ( is_wp_error( $s ) ) {
 			return $s;
 		}
-		$p   = (array) $r->get_json_params();
-		$out = PF_Store::save_series( $s['id'], array_merge( $s, array_intersect_key( $p, array_flip( array( 'title', 'bible', 'kit' ) ) ) ) );
-		if ( ! is_wp_error( $out ) && ! empty( $p['renames'] ) && is_array( $p['renames'] ) ) {
-			self::apply_renames( $s['id'], $p['renames'] );
+		$p = (array) $r->get_json_params();
+		$in = array_merge( $s, array_intersect_key( $p, array_flip( array( 'title', 'bible', 'kit' ) ) ) );
+		$in['kit'] = PF_Store::clean_kit( (array) $in['kit'] );
+		// Renames, found by each entry's permanent code: carry the new name (and short names) everywhere.
+		$pairs = self::rename_pairs( $s['kit'], $in['kit'] );
+		if ( $pairs ) {
+			$in['bible'] = self::replace_names( $in['bible'], $pairs );
+			foreach ( array( 'style_block', 'scene_template', 'avoid_block', 'style_idea' ) as $k ) {
+				$in['kit'][ $k ] = self::replace_names( $in['kit'][ $k ], $pairs );
+			}
+			foreach ( $in['kit']['extra_blocks'] as $i => $b ) {
+				$in['kit']['extra_blocks'][ $i ]['text'] = self::replace_names( $b['text'], $pairs );
+			}
+			foreach ( $in['kit']['characters'] as $i => $c ) {
+				foreach ( array( 'block', 'idea' ) as $k ) {
+					$in['kit']['characters'][ $i ][ $k ] = self::replace_names( $c[ $k ], $pairs );
+				}
+			}
+		}
+		$out = PF_Store::save_series( $s['id'], $in );
+		if ( ! is_wp_error( $out ) ) {
+			self::update_issues_for( $s['id'], $s['kit'], $out['kit'], $pairs );
 		}
 		return self::series_out( $out );
 	}
 
-	/** Carry renamed characters into the series' issues: page tags and the session starter's character lines. */
-	private static function apply_renames( $series_id, array $renames ) {
+	/** Old => new text for every entry whose name or short names changed. */
+	private static function rename_pairs( array $old_kit, array $new_kit ) {
+		$old = array();
+		foreach ( $old_kit['characters'] as $c ) {
+			if ( $c['id'] ) {
+				$old[ $c['id'] ] = $c;
+			}
+		}
+		$pairs = array();
+		foreach ( $new_kit['characters'] as $c ) {
+			if ( ! $c['id'] || ! isset( $old[ $c['id'] ] ) ) {
+				continue;
+			}
+			$o = $old[ $c['id'] ];
+			if ( $o['name'] !== $c['name'] && '' !== $o['name'] && '' !== $c['name'] ) {
+				$pairs[ $o['name'] ] = $c['name'];
+			}
+			$oa = PF_Store::aliases( $o );
+			$na = PF_Store::aliases( $c );
+			foreach ( $oa as $n => $alias ) {
+				if ( isset( $na[ $n ] ) && $na[ $n ] !== $alias ) {
+					$pairs[ $alias ] = $na[ $n ];
+				}
+			}
+		}
+		return $pairs;
+	}
+
+	/** Replace whole-word names, as written and in capitals ("Pip" and "PIP"), in one pass. */
+	public static function replace_names( $text, array $pairs ) {
+		if ( ! $pairs || '' === (string) $text ) {
+			return $text;
+		}
 		$map = array();
-		foreach ( $renames as $rn ) {
-			$from = isset( $rn['from'] ) ? sanitize_text_field( $rn['from'] ) : '';
-			$to   = isset( $rn['to'] ) ? sanitize_text_field( $rn['to'] ) : '';
-			if ( '' !== $from && '' !== $to && $from !== $to ) {
-				$map[ strtolower( $from ) ] = array( $from, $to );
-			}
+		foreach ( $pairs as $from => $to ) {
+			$from = (string) $from;
+			$map[ $from ] = $to;
+			$map[ mb_strtoupper( $from ) ] = mb_strtoupper( $to );
 		}
-		if ( ! $map ) {
-			return;
-		}
+		$keys = array_keys( $map );
+		usort( $keys, function ( $a, $b ) {
+			return strlen( (string) $b ) - strlen( (string) $a );
+		} );
+		$re  = '/(?<![\p{L}\p{N}_])(' . implode( '|', array_map( function ( $k ) {
+			return preg_quote( (string) $k, '/' );
+		}, $keys ) ) . ')(?![\p{L}\p{N}_])/u';
+		$res = preg_replace_callback( $re, function ( $m ) use ( $map ) {
+			return $map[ $m[1] ];
+		}, (string) $text );
+		return null === $res ? $text : $res;
+	}
+
+	/** After a bible save: page tags become codes, and renamed names are replaced in every issue's text. */
+	private static function update_issues_for( $series_id, array $old_kit, array $new_kit, array $pairs ) {
 		foreach ( PF_Store::list_issues( $series_id ) as $li ) {
-			$issue   = PF_Store::get_issue( $li['id'] );
-			$changed = false;
+			$issue  = PF_Store::get_issue( $li['id'] );
+			$before = wp_json_encode( $issue );
+			foreach ( array( 'plot', 'synopsis', 'lesson', 'starter', 'notes' ) as $k ) {
+				$issue[ $k ] = self::replace_names( $issue[ $k ], $pairs );
+			}
 			foreach ( $issue['pages'] as $i => $pg ) {
-				foreach ( $pg['characters'] as $k => $name ) {
-					if ( isset( $map[ strtolower( $name ) ] ) ) {
-						$issue['pages'][ $i ]['characters'][ $k ] = $map[ strtolower( $name ) ][1];
-						$changed = true;
-					}
+				// Tags from before codes existed are names: resolve them against the old kit first.
+				$tags = PF_Store::tag_ids( $old_kit, $pg['characters'] );
+				$issue['pages'][ $i ]['characters'] = PF_Store::tag_ids( $new_kit, $tags );
+				foreach ( array( 'label', 'summary', 'script', 'prompt_override' ) as $k ) {
+					$issue['pages'][ $i ][ $k ] = self::replace_names( $pg[ $k ], $pairs );
 				}
 			}
-			foreach ( $map as $pair ) {
-				$old = '- ' . strtoupper( $pair[0] ) . ':';
-				if ( false !== strpos( $issue['starter'], $old ) ) {
-					$issue['starter'] = str_replace( $old, '- ' . strtoupper( $pair[1] ) . ':', $issue['starter'] );
-					$changed          = true;
-				}
-			}
-			if ( $changed ) {
+			if ( wp_json_encode( $issue ) !== $before ) {
 				PF_Store::save_issue( $issue['id'], $issue );
 			}
 		}
@@ -425,6 +485,12 @@ class PF_Rest {
 				}
 				$pages[] = $base;
 			}
+			$series = PF_Store::get_series( $issue['series_id'] );
+			if ( $series ) {
+				foreach ( $pages as $i => $pg ) {
+					$pages[ $i ]['characters'] = PF_Store::tag_ids( $series['kit'], $pg['characters'] );
+				}
+			}
 			$issue['pages'] = $pages;
 		}
 		return self::issue_out( PF_Store::save_issue( $issue['id'], $issue ) );
@@ -469,7 +535,7 @@ class PF_Rest {
 				'kind'       => $p['kind'],
 				'summary'    => $p['summary'],
 				'script'     => $p['script'],
-				'characters' => $p['characters'],
+				'characters' => PF_Store::tag_ids( $series['kit'], $p['characters'] ),
 				'extras'     => $p['extras'],
 			) );
 		}
@@ -522,6 +588,7 @@ class PF_Rest {
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
+		$res['characters'] = PF_Store::tag_ids( $series['kit'], $res['characters'] );
 		return self::issue_out( PF_Store::update_page( $issue['id'], $page['uid'], function ( $p ) use ( $res ) {
 			foreach ( array( 'label', 'summary', 'script', 'characters', 'extras' ) as $k ) {
 				$p[ $k ] = $res[ $k ];
@@ -745,6 +812,7 @@ class PF_Rest {
 		foreach ( $pages as $p ) {
 			$art  = isset( $p['art'] ) ? $p['art'] : '';
 			unset( $p['art'] );
+			$p['characters'] = PF_Store::tag_ids( $series['kit'], $p['characters'] );
 			$page = PF_Store::new_page( $p );
 			$file = PF_DIR . 'samples/issue-1/' . basename( $art );
 			if ( $art && file_exists( $file ) ) {
@@ -792,6 +860,7 @@ class PF_Rest {
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
+		$res['characters'] = PF_Store::tag_ids( $series['kit'], $res['characters'] );
 		return self::issue_out( PF_Store::update_page( $issue['id'], $page['uid'], function ( $p ) use ( $res ) {
 			foreach ( array( 'script', 'characters', 'extras' ) as $k ) {
 				$p[ $k ] = $res[ $k ];
@@ -982,6 +1051,57 @@ class PF_Rest {
 		}
 		$fresh['pages'] = $pages;
 		return self::issue_out( PF_Store::save_issue( $issue['id'], $fresh ) );
+	}
+
+	/**
+	 * Copy characters, ships or creatures from other series into this one. Body: import =
+	 * [ { from: series id, ids: [ entry codes ] } ]. Each copy gets its own new code, so later edits
+	 * in one series don't change the other; prompt block, short names, idea, sketch, previews and
+	 * reference art come along (the images are shared, not duplicated). Names already in this
+	 * series are skipped.
+	 */
+	public static function series_import_characters( WP_REST_Request $r ) {
+		$s = self::series_or_error( $r['id'] );
+		if ( is_wp_error( $s ) ) {
+			return $s;
+		}
+		$res = self::import_characters( $s, (array) $r->get_param( 'import' ) );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		$out = self::series_out( $res );
+		$out->header( 'X-PF-Skipped', (string) count( self::$skipped ) );
+		$data            = $out->get_data();
+		$data['skipped'] = self::$skipped;
+		$out->set_data( $data );
+		return $out;
+	}
+
+	private static $skipped = array();
+
+	private static function import_characters( array $s, array $import ) {
+		self::$skipped = array();
+		$have = array_map( 'strtolower', wp_list_pluck( $s['kit']['characters'], 'name' ) );
+		foreach ( $import as $set ) {
+			$from = PF_Store::get_series( isset( $set['from'] ) ? (int) $set['from'] : 0 );
+			if ( ! $from || (int) $from['id'] === (int) $s['id'] ) {
+				continue;
+			}
+			$want = array_map( 'strval', (array) ( isset( $set['ids'] ) ? $set['ids'] : array() ) );
+			foreach ( $from['kit']['characters'] as $c ) {
+				if ( ! in_array( $c['id'], $want, true ) ) {
+					continue;
+				}
+				if ( in_array( strtolower( $c['name'] ), $have, true ) ) {
+					self::$skipped[] = $c['name'];
+					continue;
+				}
+				$c['id']                  = ''; // A new code is given on save.
+				$s['kit']['characters'][] = $c;
+				$have[]                   = strtolower( $c['name'] );
+			}
+		}
+		return PF_Store::save_series( $s['id'], $s );
 	}
 
 }

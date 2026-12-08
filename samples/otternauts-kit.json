@@ -12,52 +12,62 @@
 		{
 			"name": "Captain Chowder",
 			"block": "CAPTAIN CHOWDER: the widest, roundest otter, warm brown fur with scruffy cheek tufts, heavy furrowed eyebrows, two prominent buck teeth, gold belly shield, three star pips around his badge, gold star on his helmet, a fork tucked in his belt, often sitting deep in a large scallop-shell captain's chair.",
-			"refs": []
+			"refs": [],
+			"short": "Chowder"
 		},
 		{
 			"name": "Lt. Shelby Saltwhisker",
 			"block": "LT. SHELBY SALTWHISKER: slim upright otter with a very fuzzy round head, chestnut fur, big dark eyes, three long whiskers on each side, teal belly shield, holds two scallop shells against her chest or gives a crisp salute.",
-			"refs": []
+			"refs": [],
+			"short": "Shelby, Saltwhisker"
 		},
 		{
 			"name": "Pip",
 			"block": "PIP: the smallest otter, honey-colored fur, freckles on her muzzle, one ear sticking up, a bubble helmet that looks slightly too big, orange belly shield, carrying an oversized net.",
-			"refs": []
+			"refs": [],
+			"short": ""
 		},
 		{
 			"name": "Bosun Brick Mudbottom",
 			"block": "BOSUN BRICK MUDBOTTOM: the biggest otter, barrel chest and very wide shoulders, short legs, dark umber fur with a thick neck ruff, scar across his left eyebrow, gap-toothed grin, red belly shield, coil of rope over one shoulder.",
-			"refs": []
+			"refs": [],
+			"short": "Brick"
 		},
 		{
 			"name": "Dr. Reeda Fernsworth",
 			"block": "DR. REEDA FERNSWORTH: tall lean otter with a long tail, grey-brown fur, round brass goggles pushed up on her head, pen behind one ear, violet belly shield, tool belt.",
-			"refs": []
+			"refs": [],
+			"short": "Reeda"
 		},
 		{
 			"name": "General Rockhop",
 			"block": "GENERAL ROCKHOP: short, spiky rockhopper penguin leaning forward aggressively, black and white body, wild yellow crest feathers bursting out of a dented emerald green armored helmet with round ear-guard discs, red eyes, chipped orange beak, scuffed emerald shoulder pads and oversized emerald gauntlets, green diamond gem at his collar.",
-			"refs": []
+			"refs": [],
+			"short": "Rockhop"
 		},
 		{
 			"name": "Pengui Trooper",
 			"block": "PENGUI TROOPER: round, sturdy cartoon penguin with a bare white belly, large white eye patches, confident half-smile, bright orange beak and feet with metal-tipped toe claws, emerald green plated armor helmet with round ear-guard discs, emerald shoulder pads, chunky emerald gauntlets on the flippers, armored ankle cuffs, dark collar plate with a green diamond gem at the throat. When attacking: sliding belly-down with ice-blue frost spraying ahead.",
-			"refs": []
+			"refs": [],
+			"short": "Pengui Troopers, Troopers"
 		},
 		{
 			"name": "The Clam Bake (ship)",
 			"block": "THE CLAM BAKE (ship): a spaceship shaped like a giant cream and gold scallop shell with ribbed halves and brass ribs, a round aqua porthole cockpit at the hinge, warm orange engine flames streaming from the back.",
-			"refs": []
+			"refs": [],
+			"short": "Clam Bake"
 		},
 		{
 			"name": "Tobo",
 			"block": "TOBO: small round young penguin, grey chick fluff poking out from emerald green armor, helmet a size too big, kind worried eyes.",
-			"refs": []
+			"refs": [],
+			"short": ""
 		},
 		{
 			"name": "Space Fish",
 			"block": "SPACE FISH: small glowing fish with soft fins like silk, glowing magenta, teal and gold, swimming through space in shimmering schools.",
-			"refs": []
+			"refs": [],
+			"short": ""
 		}
 	],
 	"style_refs": []
