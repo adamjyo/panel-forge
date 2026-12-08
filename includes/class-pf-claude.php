@@ -23,6 +23,21 @@ class PF_Claude {
 	 * @param array      $opts     effort, max_tokens.
 	 * @return array|string|WP_Error Decoded JSON (when $schema) or text.
 	 */
+	/**
+	 * The system prompt, plus the series bible and prompt kit as a cached block. The bible is the
+	 * largest and most repeated part of every request, so caching it means later calls on the same
+	 * series (within 5 minutes of the last one) read it at a tenth of the normal input price.
+	 */
+	public static function system_blocks( $system, $context ) {
+		$blocks = array( array( 'type' => 'text', 'text' => $system ) );
+		if ( '' !== trim( (string) $context ) ) {
+			$blocks[] = array( 'type' => 'text', 'text' => $context, 'cache_control' => array( 'type' => 'ephemeral' ) );
+		} else {
+			$blocks[0]['cache_control'] = array( 'type' => 'ephemeral' );
+		}
+		return $blocks;
+	}
+
 	public static function ask( $system, array $content, $schema = null, array $opts = array() ) {
 		$key = PF_Settings::get( 'anthropic_key' );
 		if ( ! $key ) {
@@ -34,7 +49,7 @@ class PF_Claude {
 			'model'         => PF_Settings::get( 'claude_model' ),
 			'max_tokens'    => isset( $opts['max_tokens'] ) ? (int) $opts['max_tokens'] : 64000,
 			'stream'        => true,
-			'system'        => $system,
+			'system'        => self::system_blocks( $system, isset( $opts['context'] ) ? $opts['context'] : '' ),
 			'messages'      => array(
 				array( 'role' => 'user', 'content' => $content ),
 			),

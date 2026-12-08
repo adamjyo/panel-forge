@@ -288,7 +288,7 @@ TXT;
 			'required'             => array( 'title', 'lesson', 'pages' ),
 			'additionalProperties' => false,
 		);
-		$ask  = self::bible_context( $series ) . "\n\n";
+		$ask  = '';
 		$ask .= '<issue number="' . (int) $issue['number'] . '">' . "\n";
 		$ask .= 'Working title: ' . $issue['title'] . "\n";
 		if ( '' !== trim( $issue['plot'] ) ) {
@@ -309,14 +309,14 @@ TXT;
 		}
 		$ask .= "</issue>\n\n";
 		$ask .= 'Write the full issue: first a cover (kind "cover"; its script describes one dramatic cover image and the title text), then exactly ' . (int) $page_count . ' story pages (kind "page"), numbered in their labels. Follow the bible\'s format and series rules, including how the lesson is shown and how each issue ends. Keep any scenes, lines or beats the creator wrote, word for word.';
-		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema );
+		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema, array( 'context' => self::bible_context( $series ) ) );
 	}
 
 	/** Rewrite one page following an instruction. */
 	public static function refine_page( array $series, array $issue, array $page, $instruction ) {
 		$system = self::writer_rules();
 		$ctx    = self::issue_outline( $issue, $page['uid'] );
-		$ask    = self::bible_context( $series ) . "\n\n" . $ctx . "\n\n";
+		$ask    = $ctx . "\n\n";
 		$ask   .= "<page_to_revise>\n" . wp_json_encode( array(
 			'label'      => $page['label'],
 			'kind'       => $page['kind'],
@@ -329,7 +329,7 @@ TXT;
 			$ask .= "Problems found in the last drawing of this page:\n- " . implode( "\n- ", $page['review']['issues'] ) . "\n\n";
 		}
 		$ask .= "Revise this page. Creator's instruction: " . ( $instruction ? $instruction : 'Tighten the script so the art reads clearly and matches the bible.' ) . "\nChange only what the instruction needs; keep everything else as it is.";
-		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), self::page_schema() );
+		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), self::page_schema(), array( 'context' => self::bible_context( $series ) ) );
 	}
 
 	private static function issue_outline( array $issue, $current_uid ) {
@@ -355,7 +355,7 @@ TXT;
 			'additionalProperties' => false,
 		);
 		$content   = array();
-		$content[] = PF_Claude::text_block( self::bible_context( $series ) );
+		// The bible goes in the cached system context (see PF_Claude::ask).
 		$kit       = $series['kit'];
 		foreach ( self::page_characters( $kit, $page ) as $c ) {
 			if ( ! empty( $c['refs'] ) ) {
@@ -373,7 +373,7 @@ TXT;
 		$content[] = PF_Claude::text_block( "The prompt the image model was given for this page:\n<prompt>\n" . $prompt . "\n</prompt>\n\nThe drawn page:" );
 		$content[] = $page_img;
 		$content[] = PF_Claude::text_block( 'Review the drawn page. Read every balloon and caption and flag any misspelled or garbled words. Compare every character with their reference art and prompt block. Check that each scripted panel and beat is there.' );
-		return PF_Claude::ask( $system, $content, $schema, array( 'effort' => 'medium' ) );
+		return PF_Claude::ask( $system, $content, $schema, array( 'effort' => 'medium', 'context' => self::bible_context( $series ) ) );
 	}
 
 	/** Update the bible and prompt kit following an instruction (also used to extract a kit from an imported bible). */
@@ -431,7 +431,7 @@ TXT;
 	public static function idea_to_prompt( array $series, array $issue, array $page, $page_number ) {
 		$system  = self::writer_rules();
 		$content = array();
-		$ask     = self::bible_context( $series ) . "\n\n" . self::issue_outline( $issue, $page['uid'] ) . "\n\n";
+		$ask     = self::issue_outline( $issue, $page['uid'] ) . "\n\n";
 		if ( 'starter' === $issue['prompt_mode'] && '' !== trim( $issue['starter'] ) ) {
 			$ask .= "<session_starter>\nThis is sent to the image model before your page prompt, so it already covers the art style and every character's look:\n" . $issue['starter'] . "\n</session_starter>\n\n";
 		}
@@ -454,7 +454,7 @@ TXT;
 		}
 		$tell     .= "\nKeep any lines or beats in the idea word for word. Put the creator's idea, tidied, in summary.";
 		$content[] = PF_Claude::text_block( $tell );
-		return PF_Claude::ask( $system, $content, self::page_schema() );
+		return PF_Claude::ask( $system, $content, self::page_schema(), array( 'context' => self::bible_context( $series ) ) );
 	}
 
 	private static function neighbour_scripts( array $issue, $uid ) {
@@ -484,7 +484,7 @@ TXT;
 			$what   = 'the locked prompt block for ' . $c['name'] . ': only their fixed look (body shape, colors, face, clothing or armor, accent color, props), one dense sentence or two, starting with the name in capitals and a colon';
 		}
 		$system  = 'You maintain the image prompt kit of a comic series. Prompt blocks are pasted word for word into every image prompt, so they must be concrete, visual and stable: no story, no personality beyond a pose habit, no words that could change from page to page. Never contradict the series bible.';
-		$content = array( PF_Claude::text_block( self::bible_context( $series ) . "\n\nCurrent style block:\n" . $kit['style_block'] ) );
+		$content = array( PF_Claude::text_block( "Current style block:\n" . $kit['style_block'] ) );
 		if ( $sketch ) {
 			$img = PF_Claude::image_block( $sketch );
 			if ( $img ) {
@@ -499,7 +499,7 @@ TXT;
 			'required'             => array( 'block' ),
 			'additionalProperties' => false,
 		);
-		return PF_Claude::ask( $system, $content, $schema, array( 'effort' => 'medium' ) );
+		return PF_Claude::ask( $system, $content, $schema, array( 'effort' => 'medium', 'context' => self::bible_context( $series ) ) );
 	}
 
 	/** Image prompt for a bible preview: a model sheet for a character, a sample illustration for the style. */
@@ -548,7 +548,7 @@ TXT;
 			'required'             => array( 'title', 'lesson', 'story', 'cover_idea', 'pages' ),
 			'additionalProperties' => false,
 		);
-		$ask  = self::bible_context( $series ) . "\n\n";
+		$ask  = '';
 		$ask .= '<issue number="' . (int) $issue['number'] . '">' . "\nWorking title: " . $issue['title'] . "\n";
 		$ask .= "<plotting_notes>\n" . ( '' !== trim( $issue['plot'] ) ? $issue['plot'] : '(none: invent a story that fits the bible)' ) . "\n</plotting_notes>\n";
 		if ( '' !== trim( $issue['synopsis'] ) ) {
@@ -556,7 +556,7 @@ TXT;
 		}
 		$ask .= "</issue>\n\n";
 		$ask .= 'Write the full story of this issue from the plotting notes, then break it into exactly ' . (int) $page_count . ' story pages. Keep every idea, scene and line in the notes, word for word where the creator wrote lines. Follow the bible\'s format, including how the lesson is shown and how an issue ends.';
-		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema );
+		return PF_Claude::ask( $system, array( PF_Claude::text_block( $ask ) ), $schema, array( 'context' => self::bible_context( $series ) ) );
 	}
 
 }

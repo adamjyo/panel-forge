@@ -1,7 +1,7 @@
 === Panel Forge – AI Comic Book Creator ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPLv2 or later
 
 Keep a comic series bible, let Claude write consistent page scripts and image prompts, draw pages with Google's Nano Banana image models using your reference art, review and redraw pages, and assemble the issue into a PDF.
@@ -54,6 +54,8 @@ Lettering modes
 * Images: gemini-3-pro-image (Nano Banana Pro) by default; gemini-nano-banana-2.1 is faster and cheaper. Uses Google's Interactions API (v1beta/interactions); a generateContent fallback is in Settings.
 
 == Costs ==
+
+Every Claude request sends the series bible and prompt kit as a cached block (prompt caching). Calls on the same series within 5 minutes of each other, such as "Make into prompt" page after page or reviewing a run of pages, read the bible at a tenth of the normal input price.
 
 Every Claude call and every image is billed to your own API accounts. A 22-page issue is roughly 23 image generations plus any redraws and edits, and one Claude call per write, rewrite or review.
 
